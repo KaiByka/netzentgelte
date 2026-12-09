@@ -53,12 +53,12 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ID" || true
           fi
 
+      # upload-pages-artifact pakira dist/ u TAR (s --dereference --hard-dereference)
+      # — deploy-pages očekuje taj format; plain upload-artifact (zip) se odbija.
       - name: Upload Pages artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-pages-artifact@v5
         with:
-          name: github-pages
           path: dist
-          overwrite: true
 
   deploy:
     needs: build
@@ -74,11 +74,15 @@ jobs:
       # Nakon uspješnog deploya: IndexNow-Ping (best effort, fail-safe)
       - name: Checkout (für scripts/ und public/)
         uses: actions/checkout@v7
-      - name: Download Pages artifact (dist/)
+      - name: Download Pages artifact (tar)
         uses: actions/download-artifact@v8
         with:
           name: github-pages
-          path: dist
+          path: pages-artifact
+      - name: Extract artifact into dist/
+        run: |
+          mkdir -p dist
+          tar -xf pages-artifact/artifact.tar -C dist
       - name: IndexNow ping
         continue-on-error: true
         env:
