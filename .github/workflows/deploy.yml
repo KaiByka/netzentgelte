@@ -9,6 +9,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write # brisanje postojećeg artefakta "github-pages" (409 fix)
 
 concurrency:
   group: pages
@@ -19,9 +20,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      # Optional: podatkovni pipeline (best effort) — ako padne, build ide s
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      # Opcionalno: podatkovni pipeline (best effort) — ako padne, build ide s
       # kommitanim src/data/*.json iz repozitorija.
       - name: Refresh tariff data (optional)
         continue-on-error: true
@@ -29,17 +36,25 @@ jobs:
           python3 -m pip install -r scripts/requirements.txt
           python3 scripts/build-vnb-data.py
 
-      - name: Install dependencies & build static site
-        uses: withastro/action@v3
-        with:
-          path: .
-          package-manager: npm@latest
-          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static site (Astro -> dist/)
+        run: npm run build
+
+      # 409 fix: prvo obriši postojeći artefakt "github-pages" iz ovog runa (npr. kod re-run-a)
+      - name: Delete existing github-pages artifact (if any)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' | head -n 1)
+          if [ -n "$ID" ]; then
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ID" || true
+          fi
 
       - name: Upload Pages artifact
-        # upload-artifact@v4 s overwrite: true — izbjegava 409 Conflict kad artefakt
-        # "github-pages" već postoji u istom runu (npr. kod re-run-a).
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: github-pages
           path: dist
@@ -54,15 +69,13 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
-      # Nach erfolgreichem Deploy: IndexNow-Ping (best effort, fail-safe)
+      # Nakon uspješnog deploya: IndexNow-Ping (best effort, fail-safe)
       - name: Checkout (für scripts/ und public/)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Download Pages artifact (dist/)
-        # download-pages-artifact je uklonjen — koristimo download-artifact@v4
-        # s istim imenom artefakta ("github-pages") kojeg smo uploadasli.
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: github-pages
           path: dist
