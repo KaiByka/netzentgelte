@@ -60,8 +60,11 @@ jobs:
       - name: Checkout (für scripts/ und public/)
         uses: actions/checkout@v4
       - name: Download Pages artifact (dist/)
-        uses: actions/download-pages-artifact@v1
+        # download-pages-artifact je uklonjen — koristimo download-artifact@v4
+        # s istim imenom artefakta ("github-pages") kojeg smo uploadasli.
+        uses: actions/download-artifact@v4
         with:
+          name: github-pages
           path: dist
       - name: IndexNow ping
         continue-on-error: true
