@@ -50,7 +50,8 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <!-- Consent Mode v2: Defaults gesetzt, bis der Banner beantwortet wird (AdSense-ready) -->
+    <!-- Consent Mode v2: Defaults gesetzt, bis der Banner beantwortet wird (AdSense-ready).
+         MUSS vor dem GTM-Snippet stehen, damit GTM die Consent-Signale respektiert. -->
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
       function gtag() { window.dataLayer.push(arguments); }
@@ -63,6 +64,13 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         security_storage: 'granted',
         wait_for_update: 2000,
       });
+    </script>
+    <!-- Google Tag Manager -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WFW7B2LN"></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
     </script>
     {jsonLdArr.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
     <slot name="head" />
