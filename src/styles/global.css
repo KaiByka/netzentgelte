@@ -32,12 +32,8 @@ input[type="range"] {
   @apply min-h-[44px];
 }
 
-/* Platz für die mobile Sticky Bottom Bar */
-@media (max-width: 767px) {
-  body.has-sticky-bar {
-    padding-bottom: 4.5rem;
-  }
-}
+/* Hinweis: Die mobile Sticky-Bar ist fixed und überlagert den unteren Rand.
+   Kein dynamischer body-Padding (verursacht Layout-Shift/"Springen" auf Mobile). */
 
 /* Details-Block */
 details summary {

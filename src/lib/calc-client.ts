@@ -333,7 +333,6 @@ export function initCalculator(): void {
     const bar = $('sticky-bar');
     const show = !!lastResult && lastResult.winner !== 'none' && !resultsVisible;
     bar.classList.toggle('hidden', !show);
-    document.body.classList.toggle('has-sticky-bar', show);
     if (!lastResult) return;
     const key = lastResult.winner;
     if (key === 'none') return;
