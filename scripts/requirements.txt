@@ -1,0 +1,3 @@
+requests>=2.31,<3
+# Optional für Live-PLZ-Mapping gegen die vnbdigital-API (Key via VNBDIGITAL_API_KEY):
+vnbdigital-client>=0.1

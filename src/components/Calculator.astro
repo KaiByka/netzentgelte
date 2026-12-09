@@ -1,0 +1,300 @@
+---
+import AdSlot from './AdSlot.astro';
+
+interface Props {
+  presetPlz?: string; // z. B. "80331"
+  presetLabel?: string; // z. B. "80331 München"
+}
+
+const { presetPlz = '', presetLabel = '' } = Astro.props;
+---
+
+<section
+  id="rechner"
+  class="calculator bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-8"
+  data-plz={presetPlz}
+  data-plz-label={presetLabel}
+>
+  <h2 class="text-xl sm:text-2xl font-extrabold mb-1">§ 14a EnWG Rechner</h2>
+  <p class="text-sm text-slate-500 mb-6">
+    Berechnen Sie in Sekunden, welches Modul (1, 2 oder 1+3) für Ihren Anschluss am günstigsten ist.
+  </p>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <!-- Linke Spalte: Eingaben -->
+    <div class="space-y-6">
+      <!-- PLZ / Ort -->
+      <div>
+        <label for="plz-input" class="block text-sm font-bold mb-1.5">
+          Postleitzahl (PLZ) oder Ort
+        </label>
+        <div class="relative">
+          <input
+            id="plz-input"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            autocomplete="off"
+            placeholder="z. B. 80331 oder München"
+            value={presetLabel}
+            class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm min-h-[44px] focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
+          />
+          <div
+            id="plz-suggest"
+            class="hidden absolute z-30 mt-1 w-full bg-white border border-slate-200 rounded-lg shadow-lg max-h-64 overflow-auto text-sm"
+          ></div>
+        </div>
+        <div id="vnb-info" class="mt-2 text-sm hidden">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-semibold" id="vnb-name"></span>
+            <span id="vnb-estimated-badge" class="hidden text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+              Richtwert (Bundesdurchschnitt)
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5" id="vnb-meta"></p>
+          <div id="vnb-switch" class="hidden mt-1.5">
+            <label for="vnb-select" class="text-xs text-slate-500 mr-2">Netzbetreiber wechseln:</label>
+            <select id="vnb-select" class="text-xs rounded border border-slate-300 px-2 py-1 min-h-[44px]"></select>
+          </div>
+        </div>
+        <p id="plz-hint" class="text-xs text-slate-400 mt-1.5">
+          Ihr Netzbetreiber wird automatisch ermittelt.
+        </p>
+      </div>
+
+      <!-- Steuerbare Verbrauchseinrichtungen -->
+      <fieldset>
+        <legend class="block text-sm font-bold mb-2">Steuerbare Verbrauchseinrichtungen (SvE)</legend>
+        <div class="space-y-4">
+          <div class="rounded-lg border border-slate-200 p-3">
+            <label class="flex items-center gap-2 text-sm font-semibold cursor-pointer min-h-[44px] -m-1 p-1">
+              <input type="checkbox" id="dev-wallbox" class="w-4 h-4 accent-[#059669]" checked />
+              Wallbox (E-Auto)
+            </label>
+            <div id="wallbox-slider-wrap" class="mt-2">
+              <input type="range" id="wallbox-km" min="0" max="40000" step="500" value="12000" class="w-full" />
+              <p class="text-xs text-slate-500 mt-1">
+                <span id="wallbox-km-out">12.000</span> km/Jahr →
+                <span id="wallbox-kwh-out" class="font-semibold">2.160</span> kWh/Jahr (18 kWh/100 km)
+              </p>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-slate-200 p-3">
+            <label class="flex items-center gap-2 text-sm font-semibold cursor-pointer min-h-[44px] -m-1 p-1">
+              <input type="checkbox" id="dev-waermepumpe" class="w-4 h-4 accent-[#059669]" />
+              Wärmepumpe
+            </label>
+            <div id="wp-slider-wrap" class="mt-2 hidden">
+              <input type="range" id="wp-kwh" min="1000" max="12000" step="100" value="4500" class="w-full" />
+              <p class="text-xs text-slate-500 mt-1">
+                <span id="wp-kwh-out" class="font-semibold">4.500</span> kWh/Jahr Heizstrom
+              </p>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-slate-200 p-3">
+            <label class="flex items-center gap-2 text-sm font-semibold cursor-pointer min-h-[44px] -m-1 p-1">
+              <input type="checkbox" id="dev-speicher" class="w-4 h-4 accent-[#059669]" />
+              Batteriespeicher (&gt; 4,2 kW) — 500 kWh/Jahr Netzladung
+            </label>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- Strompreis -->
+      <div>
+        <label for="strompreis" class="block text-sm font-bold mb-1.5">
+          Aktueller Strompreis (brutto)
+        </label>
+        <div class="flex items-center gap-2">
+          <input
+            id="strompreis"
+            type="number"
+            min="10"
+            max="80"
+            step="0.1"
+            value="32.0"
+            class="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm min-h-[44px] focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
+          />
+          <span class="text-sm text-slate-500">ct/kWh</span>
+        </div>
+      </div>
+
+      <!-- Zählersituation -->
+      <fieldset>
+        <legend class="block text-sm font-bold mb-2">Zählersituation</legend>
+        <label class="flex items-center gap-2 text-sm border border-slate-200 rounded-lg p-3 min-h-[44px] cursor-pointer">
+          <input type="radio" name="zaehler" value="gemeinsam" class="w-4 h-4 accent-[#059669]" checked />
+          Ein gemeinsamer Zähler (Haushalt + Gerät)
+        </label>
+        <label class="flex items-center gap-2 text-sm border border-slate-200 rounded-lg p-3 mt-2 min-h-[44px] cursor-pointer">
+          <input type="radio" name="zaehler" value="separat" class="w-4 h-4 accent-[#059669]" />
+          Bereits separater Zähler vorhanden
+        </label>
+      </fieldset>
+
+      <!-- Erweiterte Parameter -->
+      <details class="rounded-lg border border-slate-200 p-3">
+        <summary class="text-sm font-bold flex items-center justify-between">
+          Erweiterte Parameter &amp; Zählerkosten anpassen
+          <svg width="16" height="16" viewBox="0 0 16 16" class="text-slate-400"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        </summary>
+        <div class="grid grid-cols-2 gap-3 mt-3 text-sm">
+          <label class="block">
+            <span class="text-xs text-slate-500">Einbau 2. Zähler (einmalig)</span>
+            <div class="flex items-center gap-1 mt-0.5">
+              <input id="adv-einbau" type="number" min="0" step="10" value="250" class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm min-h-[44px]" />
+              <span class="text-xs text-slate-400">€</span>
+            </div>
+          </label>
+          <label class="block">
+            <span class="text-xs text-slate-500">MSB 2. Zähler + Steuerbox</span>
+            <div class="flex items-center gap-1 mt-0.5">
+              <input id="adv-msb-z2" type="number" min="0" step="5" value="50" class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm min-h-[44px]" />
+              <span class="text-xs text-slate-400">€/Jahr</span>
+            </div>
+          </label>
+          <label class="block">
+            <span class="text-xs text-slate-500">Grundpreis 2. Liefervertrag</span>
+            <div class="flex items-center gap-1 mt-0.5">
+              <input id="adv-grundpreis-z2" type="number" min="0" step="5" value="110" class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm min-h-[44px]" />
+              <span class="text-xs text-slate-400">€/Jahr</span>
+            </div>
+          </label>
+          <label class="block">
+            <span class="text-xs text-slate-500">Steuerbox (Modul 1 &amp; 3)</span>
+            <div class="flex items-center gap-1 mt-0.5">
+              <input id="adv-msb-steuerbox" type="number" min="0" step="5" value="50" class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm min-h-[44px]" />
+              <span class="text-xs text-slate-400">€/Jahr</span>
+            </div>
+          </label>
+          <label class="block col-span-2">
+            <span class="text-xs text-slate-500">NT-Anteil am SvE-Verbrauch (Modul 3) — leer = automatisch</span>
+            <div class="flex items-center gap-1 mt-0.5">
+              <input id="adv-nt" type="number" min="0" max="100" step="5" placeholder="automatisch" class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm min-h-[44px]" />
+              <span class="text-xs text-slate-400">%</span>
+            </div>
+          </label>
+        </div>
+      </details>
+    </div>
+
+    <!-- Rechte Spalte: Ergebnisse -->
+    <div class="space-y-5">
+      <div id="results-empty" class="rounded-xl border border-dashed border-slate-300 p-6 text-sm text-slate-500">
+        Wählen Sie oben eine Postleitzahl aus — die Ergebnisse erscheinen hier in Echtzeit.
+      </div>
+
+      <div id="results" class="hidden space-y-5">
+        <p class="text-sm text-slate-500">
+          Verbrauch SvE gesamt: <span id="kwh-gesamt" class="font-bold text-ink">0</span> kWh/Jahr
+        </p>
+
+        <!-- Empfehlung -->
+        <div id="recommendation" class="rounded-xl bg-emerald-50 border border-emerald-200 p-4"></div>
+
+        <!-- Mobil: Perioden-Umschalter + vertikale Karten (ab md: volle Tabelle) -->
+        <div class="md:hidden">
+          <div id="period-toggle" class="flex rounded-lg border border-slate-200 bg-slate-100 p-1 text-sm font-semibold mb-3" role="tablist" aria-label="Zeitraum">
+            <button type="button" data-period="1" class="flex-1 min-h-[44px] rounded-md px-2 period-btn active bg-white shadow-sm">1 Jahr</button>
+            <button type="button" data-period="5" class="flex-1 min-h-[44px] rounded-md px-2 period-btn">5 Jahre</button>
+            <button type="button" data-period="10" class="flex-1 min-h-[44px] rounded-md px-2 period-btn">10 Jahre</button>
+          </div>
+          <div id="cards-mobile" class="space-y-3"></div>
+        </div>
+
+        <!-- Desktop: Vergleichstabelle -->
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-sm border border-slate-200 rounded-xl overflow-hidden" id="compare-table">
+            <thead>
+              <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+                <th class="p-2.5 font-bold">Modell</th>
+                <th class="p-2.5 font-bold text-right">1 Jahr</th>
+                <th class="p-2.5 font-bold text-right">5 Jahre</th>
+                <th class="p-2.5 font-bold text-right">10 Jahre</th>
+                <th class="p-2.5 font-bold">Zähleraufwand</th>
+                <th class="p-2.5 font-bold">Fazit</th>
+              </tr>
+            </thead>
+            <tbody id="compare-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Balkendiagramm (10 Jahre) -->
+        <div>
+          <p class="text-sm font-bold mb-2">Ersparnis über 10 Jahre (brutto)</p>
+          <div id="chart" class="space-y-2"></div>
+        </div>
+
+        <!-- 24h Tarifbalken Modul 3 -->
+        <div id="m3-block" class="hidden">
+          <p class="text-sm font-bold mb-2">
+            Zeitfenster Modul 3 — <span id="m3-quartal"></span>
+          </p>
+          <div id="tarifbalken" class="flex rounded-lg overflow-hidden border border-slate-200"></div>
+          <div id="tarifbalken-labels" class="flex justify-between mt-1 text-[10px] leading-none text-slate-400 font-semibold px-0.5">
+            <span>00</span><span>06</span><span>12</span><span>18</span><span>24</span>
+          </div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 mt-1.5 text-xs text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm inline-block" style="background:#059669"></span>Niedertarif (NT)</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm inline-block" style="background:#94a3b8"></span>Standardtarif (ST)</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm inline-block" style="background:#dc2626"></span>Hochtarif (HT)</span>
+          </div>
+          <p id="m3-fallback-note" class="hidden text-xs text-amber-700 mt-1.5"></p>
+        </div>
+
+        <!-- Datenbasis & rechtlicher Hinweis -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <p class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1.5">
+            Datenbasis &amp; rechtlicher Hinweis
+          </p>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Datenquelle: Öffentlich zugängliche Netzentgelt-Preisblätter der Verteilnetzbetreiber (VNB),
+            vnbdigital.de &amp; Bundesnetzagentur (Stand: <span id="datenbasis-stand"></span>).
+          </p>
+          <p class="text-xs text-slate-600 leading-relaxed mt-2">
+            Hinweis: Alle Berechnungen sind unverbindliche Modellrechnungen und dienen ausschließlich der
+            Orientierung. Verbindlich sind stets die aktuellen Preisblätter Ihres zuständigen Netzbetreibers
+            sowie Ihres Stromlieferanten.
+          </p>
+        </div>
+
+        <p id="estimated-note" class="hidden text-xs text-amber-700"></p>
+        <p class="text-xs text-slate-400">
+          Datenstand: <span id="data-stand"></span> · Alle Angaben brutto, ohne Gewähr.
+        </p>
+      </div>
+
+      <AdSlot slot="rechner-ende" label="Werbung" />
+    </div>
+  </div>
+</section>
+
+<!-- Mobile Sticky Bottom Bar: zeigt Empfehlung + Ersparnis in Echtzeit -->
+<div
+  id="sticky-bar"
+  class="hidden md:hidden fixed bottom-0 inset-x-0 z-40 bg-ink text-white shadow-lg border-t border-slate-700"
+>
+  <div class="max-w-6xl mx-auto px-4 py-2.5 flex items-center gap-3">
+    <div class="flex-1 min-w-0">
+      <p class="text-[11px] uppercase tracking-wide text-emerald-400 font-bold truncate" id="sticky-winner">—</p>
+      <p class="text-sm font-extrabold truncate">
+        <span id="sticky-amount" class="text-emerald-400">0 €</span>
+        <span class="text-xs font-semibold text-slate-300" id="sticky-period">/ 1 Jahr</span>
+      </p>
+    </div>
+    <button
+      id="sticky-details"
+      type="button"
+      class="shrink-0 min-h-[44px] px-4 rounded-lg bg-accent text-white text-sm font-bold"
+    >
+      Details ↓
+    </button>
+  </div>
+</div>
+
+<script>
+  import { initCalculator } from '../lib/calc-client';
+  initCalculator();
+</script>

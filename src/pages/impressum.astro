@@ -1,0 +1,145 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+// JEDNO mjesto za sve osobne podatke — popuniti prije objave.
+// Vrijednosti se kodiraju Base64 i nikad ne nalaze u sirovom HTML izvoru (zaštita od scrapera).
+const IMPRESSUM_DATA = {
+  name: 'Ivo Pavlesic',
+  street: 'Vukoder 50',
+  city: 'Karlovac',
+  email: 'kontakt@netzentgelte-rechner.de',
+};
+
+const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
+const enc = {
+  name: b64(IMPRESSUM_DATA.name),
+  street: b64(IMPRESSUM_DATA.street),
+  city: b64(IMPRESSUM_DATA.city),
+  email: b64(IMPRESSUM_DATA.email),
+};
+---
+
+<BaseLayout
+  title="Impressum | Netzentgelte-Rechner.de"
+  description="Impressum und Anbieterkennzeichnung von netzentgelte-rechner.de gemäß § 5 DDG (Digitale-Dienste-Gesetz)."
+  canonical="/impressum"
+  noindex={true}
+>
+  <section class="max-w-3xl mx-auto px-4 py-12">
+    <h1 class="text-3xl font-extrabold mb-8">Impressum</h1>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">Angaben gemäß § 5 DDG</h2>
+    <!-- Osobni podaci: samo Base64 u data-* atributima; dekodiranje klijentseitig putem textContent -->
+    <div
+      id="impressum-contact"
+      data-name={enc.name}
+      data-street={enc.street}
+      data-city={enc.city}
+      data-email={enc.email}
+    >
+      <address class="not-italic text-sm text-slate-700 bg-white border border-slate-200 rounded-xl p-5 space-y-1">
+        <p data-field="name"></p>
+        <p data-field="street"></p>
+        <p data-field="city"></p>
+        <p>E-Mail: <span data-field="email"></span></p>
+      </address>
+      <noscript>
+        <p class="text-sm text-slate-700 bg-white border border-slate-200 rounded-xl p-5 mt-2">
+          Bitte aktivieren Sie JavaScript, um die Kontaktdaten anzuzeigen.
+        </p>
+      </noscript>
+    </div>
+    <p class="text-xs text-amber-700 mt-2">
+      Hinweis: Die Platzhalter werden zentral in <code class="text-xs bg-slate-100 px-1 py-0.5 rounded">IMPRESSUM_DATA</code>
+      am Anfang der Datei <code class="text-xs bg-slate-100 px-1 py-0.5 rounded">src/pages/impressum.astro</code>
+      durch die tatsächlichen Angaben des Betreibers ersetzt.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+    <p class="text-sm text-slate-700"><span data-field="name"></span>, Anschrift wie oben.</p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">Haftung für Inhalte</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Die Inhalte dieser Website wurden mit größter Sorgfalt erstellt. Für die Richtigkeit,
+      Vollständigkeit und Aktualität der Inhalte — insbesondere der dargestellten Netzentgelte und
+      Tarifdaten — können wir jedoch keine Gewähr übernehmen. Die angezeigten § 14a EnWG-Tarife
+      beruhen auf öffentlich zugänglichen Preisblättern der jeweiligen Netzbetreiber; verbindlich
+      ist ausschließlich das beim örtlichen Netzbetreiber veröffentlichte Preisblatt. Für Schäden,
+      die aus der Nutzung oder Nichtnutzung der dargebotenen Informationen entstehen, haftet der
+      Betreiber nicht, sofern nicht Vorsatz oder grobe Fahrlässigkeit vorliegt.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">Haftungsausschluss für Berechnungen und Tarifdaten</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Die auf dieser Website bereitgestellten Berechnungen, Tarifdaten und Vergleiche (insbesondere
+      zu § 14a EnWG — Modul 1, Modul 2 und Modul 3) stellen unverbindliche Modellrechnungen dar und
+      dienen ausschließlich der ersten Orientierung. Sie begründen weder einen Anspruch auf eine
+      bestimmte Höhe der Netzentgelte noch auf die Gewährung einer Ermäßigung nach § 14a EnWG.
+    </p>
+    <p class="text-sm text-slate-700 leading-relaxed mt-2">
+      Von der Haftung ausgeschlossen sind insbesondere Schäden, die aus Abweichungen zwischen den
+      dargestellten Daten und Ihrem <strong>individuellen Vertrag</strong> (z. B. abweichende
+      Konditionen Ihres Stromlieferanten, individuelle Preisvereinbarungen, ältere oder neuere
+      Preisblätter) sowie aus <strong>Änderungen der Netzentgelte</strong> durch den Netzbetreiber,
+      die Festlegungen der Bundesnetzagentur oder gesetzliche Änderungen (z. B. EnWG, EnFG, UStG)
+      nach dem angegebenen Datenstand entstehen. Die ausgewiesenen Werte können zudem Rundungs-,
+      Erfassungs- oder Übertragungsfehler enthalten.
+    </p>
+    <p class="text-sm text-slate-700 leading-relaxed mt-2">
+      Verbindlich sind ausschließlich die aktuellen, beim zuständigen Verteilnetzbetreiber und
+      Stromlieferanten veröffentlichten Preisblätter, Verträge und AGB sowie die Festlegungen der
+      Bundesnetzagentur. Vor einer Anmeldung oder einem Wechsel des § 14a-Moduls beim Netzbetreiber
+      sind stets diese Dokumente maßgeblich. Für Vermögensschäden, die aus der Verwendung dieses
+      Rechners resultieren, haftet der Betreiber nur bei Vorsatz oder grober Fahrlässigkeit.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">Haftung für Links</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Unser Angebot enthält Links zu externen Websites Dritter (z. B. Preisblätter der
+      Netzbetreiber), auf deren Inhalte wir keinen Einfluss haben. Für die Inhalte der verlinkten
+      Seiten ist stets der jeweilige Anbieter verantwortlich. Zum Zeitpunkt der Verlinkung waren
+      keine Rechtsverstöße erkennbar.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">Urheberrecht</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Die durch den Betreiber erstellten Inhalte und Werke auf diesen Seiten unterliegen dem
+      deutschen Urheberrecht. Vervielfältigung, Bearbeitung und Verbreitung bedürfen der schriftlichen
+      Zustimmung. Die verwendeten Tarifdaten stammen aus öffentlich zugänglichen Quellen (siehe
+      <a href="/methodik" class="font-semibold text-ink">Methodik</a>).
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">Streitschlichtung</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer
+      Verbraucherschlichtungsstelle teilzunehmen.
+    </p>
+  </section>
+
+  <!-- Dekodiranje Base64-kodiranih Kontaktdaten (klijentseitig, bez sirovog teksta u HTML izvoru) -->
+  <script is:inline>
+    (function () {
+      var el = document.getElementById('impressum-contact');
+      if (!el) return;
+      function dec(v) {
+        try { return decodeURIComponent(escape(atob(v))); } catch (e) { try { return atob(v); } catch (e2) { return ''; } }
+      }
+      var name = dec(el.dataset.name || '');
+      var street = dec(el.dataset.street || '');
+      var city = dec(el.dataset.city || '');
+      var email = dec(el.dataset.email || '');
+      el.querySelectorAll('[data-field="name"]').forEach(function (n) { n.textContent = name; });
+      el.querySelectorAll('[data-field="street"]').forEach(function (n) { n.textContent = street; });
+      el.querySelectorAll('[data-field="city"]').forEach(function (n) { n.textContent = city; });
+      var em = el.querySelector('[data-field="email"]');
+      if (em && email) {
+        var a = document.createElement('a');
+        a.href = 'mailto:' + email;
+        a.textContent = email;
+        a.className = 'font-semibold text-ink';
+        em.textContent = '';
+        em.appendChild(a);
+      }
+    })();
+  </script>
+</BaseLayout>

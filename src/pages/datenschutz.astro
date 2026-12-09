@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Datenschutzerklärung | Netzentgelte-Rechner.de"
+  description="Datenschutzerklärung von netzentgelte-rechner.de: Datenverarbeitung auf dieser statischen Website, Cookies, Google AdSense und Consent Mode v2 gemäß DSGVO."
+  canonical="/datenschutz"
+  noindex={true}
+>
+  <section class="max-w-3xl mx-auto px-4 py-12">
+    <h1 class="text-3xl font-extrabold mb-8">Datenschutzerklärung</h1>
+    <p class="text-sm text-slate-500 mb-8">Stand: {new Date().toISOString().slice(0, 10)}</p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">1. Verantwortlicher</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Verantwortlich für die Datenverarbeitung auf dieser Website ist:
+    </p>
+    <address class="not-italic text-sm text-slate-700 bg-white border border-slate-200 rounded-xl p-5 mt-3 space-y-1">
+      <p>[VORNAME NACHNAME]</p>
+      <p>[STRASSE HAUSNUMMER]</p>
+      <p>[PLZ ORT] — z. B. PLZ KARLOVAC, KROATIEN</p>
+      <p>E-Mail: <a href="mailto:[KONTAKT_EMAIL]" class="font-semibold text-ink">[KONTAKT_EMAIL]</a></p>
+    </address>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">2. Grundsatz: statische Website ohne Tracking</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Netzentgelte-Rechner.de ist eine rein statische Website. Beim Besuch werden durch uns
+      <strong>keine personenbezogenen Daten erhoben, keine Analyse-Tools eingesetzt und keine
+      Werbe-Cookies gesetzt</strong>, bevor Sie nicht ausdrücklich eingewilligt haben. Es gibt kein
+      Kontaktformular und keine Kommentarfunktion; der Kalkulator rechnet ausschließlich lokal in
+      Ihrem Browser (Client-seitig), es werden keine Eingaben an einen Server übertragen.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">3. Server-Logfiles des Hosting-Anbieters</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Beim Aufruf der Seite verarbeitet der Hosting-Anbieter (Cloudflare Pages) technisch notwendige
+      Daten (IP-Adresse, Zeitpunkt, abgerufene Seite, Browsertyp) zur Auslieferung und
+      Sicherheit der Website. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse
+      an einem sicheren und stabilen Betrieb). Die Logfiles werden vom Anbieter nach kurzer Frist
+      automatisch gelöscht.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">4. Cookies und lokaler Speicher</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Wir setzen ausschließlich ein technisch notwendiges Merkmal im lokalen Speicher Ihres Browsers
+      (<code class="text-xs bg-slate-100 px-1 py-0.5 rounded">nz-consent</code>), um Ihre
+      Cookie-Entscheidung zu speichern. Erst nach Ihrer Einwilligung („Alle akzeptieren“) werden
+      Werbe-Cookies gesetzt.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">5. Google AdSense und Consent Mode v2 (geplant)</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Diese Website bereitet die Schaltung von Werbeanzeigen über <strong>Google AdSense</strong> vor.
+      Beim Einsatz von AdSense gelten folgende Punkte:
+    </p>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-1 mt-2">
+      <li>Google verwendet Cookies (u. a. zur Ausspielung und Messung von Anzeigen), sofern Sie dem zugestimmt haben.</li>
+      <li>Dabei kann auch Ihre IP-Adresse an Google übertragen und dort verarbeitet werden.</li>
+      <li>Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO (Einwilligung), die Sie jederzeit mit Wirkung für die Zukunft über den Cookie-Banner widerrufen können.</li>
+      <li>Wir setzen Google AdSense im <strong>Consent Mode v2</strong> ein: Vor Ihrer Zustimmung werden keine ad_storage-/analytics-Cookies gesetzt; die Consent-Signale werden über <code class="text-xs bg-slate-100 px-1 py-0.5 rounded">gtag('consent', ...)</code> an Google übermittelt.</li>
+      <li>Informationen zur Datenverarbeitung durch Google finden Sie in der Datenschutzerklärung von Google: https://policies.google.com/privacy</li>
+    </ul>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">6. Ihre Rechte</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung
+      (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) sowie
+      Widerspruch (Art. 21 DSGVO). Zudem steht Ihnen ein Beschwerderecht bei einer
+      Aufsichtsbehörde zu (Art. 77 DSGVO).
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">7. Datensicherheit</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Die Website wird ausschließlich über HTTPS (TLS) ausgeliefert.
+    </p>
+  </section>
+</BaseLayout>

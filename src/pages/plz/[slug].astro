@@ -1,0 +1,249 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Calculator from '../../components/Calculator.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { plzBySlug, vnbByKey, topPlzSlugs, maxPlzPages, statsData } from '../../lib/data';
+import type { PlzEntry, VnbTariff } from '../../lib/types';
+
+export function getStaticPaths() {
+  const max = maxPlzPages();
+  return topPlzSlugs.slice(0, max).map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+const entry = plzBySlug.get(slug) as PlzEntry | undefined;
+if (!entry) return Astro.redirect('/');
+
+const vnb = (entry.primary_vnb_bdew ? vnbByKey.get(entry.primary_vnb_bdew) : null) as VnbTariff | null;
+const vnbSecondary = entry.secondary_vnb_bdew ? vnbByKey.get(entry.secondary_vnb_bdew) ?? null : null;
+
+const title = vnb
+  ? `§ 14a EnWG & Netzentgelte Rechner für ${entry.plz} ${entry.city} (${vnb.name})`
+  : `§ 14a EnWG & Netzentgelte Rechner für ${entry.plz} ${entry.city}`;
+const description = `Netzentgelte nach § 14a EnWG für ${entry.plz} ${entry.city}${vnb ? ` (Netzbetreiber: ${vnb.name})` : ''}: Modul 1, Modul 2 und Modul 1+3 im Vergleich — inkl. Wallbox, Wärmepumpe und Batteriespeicher. Datenstand ${statsData.data_stand}.`;
+
+const m3 = vnb?.m3;
+const q1 = m3 ? m3.zeitfenster.filter((z) => z.quartal === 1) : [];
+
+const faq = [
+  {
+    q: `Welcher Netzbetreiber ist für ${entry.plz} ${entry.city} zuständig?`,
+    a: vnb
+      ? `Für ${entry.plz} ${entry.city} ist ${vnb.name} der örtliche Verteilnetzbetreiber (VNB).${vnbSecondary ? ` Im PLZ-Gebiet ${entry.plz} ist außerdem ${vnbSecondary.name} tätig.` : ''}`
+      : `Für ${entry.plz} ${entry.city} konnte kein eindeutiger Netzbetreiber ermittelt werden — bitte prüfen Sie Ihren Zähler oder die letzte Netzentgelt-Rechnung.`,
+  },
+  {
+    q: `Wie hoch ist die § 14a-Pauschale (Modul 1) in ${entry.plz}?`,
+    a: vnb
+      ? `Die pauschale Netzentgelt-Reduzierung (Modul 1) beträgt bei ${vnb.name} ${vnb.modul1_eur_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € brutto pro Jahr (Datenstand ${statsData.data_stand})${vnb.is_estimated ? ' — Richtwert (Bundesdurchschnitt), da kein aktuelles Preisblatt vorliegt' : ''}.`
+      : 'Die Pauschale entnehmen Sie bitte dem aktuellen Preisblatt Ihres Netzbetreibers.',
+  },
+  {
+    q: `Lohnt sich Modul 2 (separater Zähler) in ${entry.plz} ${entry.city}?`,
+    a: vnb
+      ? `Modul 2 reduziert den Arbeitspreis um 60 % — bei ${vnb.name} von ${vnb.arbeitspreis_ct_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh auf effektiv ${(vnb.arbeitspreis_ct_brutto * 0.4).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh (brutto). Ob sich der zweite Zähler lohnt, rechnet der Kalkulator oben automatisch mit Einbau- und laufenden Kosten.`
+      : 'Bitte geben Sie oben Ihre PLZ ein, um die Vorteilhaftigkeit von Modul 2 zu berechnen.',
+  },
+  {
+    q: `Wann gilt in ${entry.plz} der Niedertarif (NT) für Modul 3?`,
+    a: m3 && q1.length
+      ? `Im Quartal 1 gelten bei ${vnb!.name}: ${q1.map((z) => `${z.stufe} ${z.von}–${z.bis} Uhr`).join(', ')}. Alle übrigen Zeiten gelten als Standardtarif (ST).`
+      : `Für ${entry.plz} veröffentlicht ${vnb?.name ?? 'der Netzbetreiber'} derzeit keine eigenen Zeitfenster — der Rechner verwendet dann typische Richtfaktoren.`,
+  },
+];
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Startseite', item: 'https://netzentgelte-rechner.de/' },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: 'Netzbetreiber',
+      item: 'https://netzentgelte-rechner.de/#netzbetreiber',
+    },
+    {
+      '@type': 'ListItem',
+      position: 3,
+      name: `${entry.plz} ${entry.city}`,
+      item: `https://netzentgelte-rechner.de/plz/${slug}/`,
+    },
+  ],
+};
+
+const jsonLd = [
+  breadcrumbLd,
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: title,
+    description,
+    url: `https://netzentgelte-rechner.de/plz/${slug}`,
+    about: { '@type': 'Thing', name: '§ 14a EnWG Netzentgelte' },
+  },
+];
+---
+
+<BaseLayout title={`${title} | Netzentgelte-Rechner.de`} description={description} canonical={`/plz/${slug}`} jsonLd={jsonLd}>
+  <section class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 pt-10 pb-8">
+      <p class="text-xs font-semibold text-slate-400 mb-2">
+        {entry.district} · {entry.federalState}
+      </p>
+      <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
+        {title}
+      </h1>
+      <p class="mt-3 text-slate-600 max-w-3xl text-sm sm:text-base">
+        Vergleichen Sie die § 14a EnWG-Module für <strong>{entry.plz} {entry.city}</strong>
+        {vnb && <> beim Netzbetreiber <strong>{vnb.name}</strong></>} — inklusive Wallbox, Wärmepumpe und
+        Batteriespeicher. Datenstand: {statsData.data_stand}.
+        {vnb?.is_estimated && (
+          <span class="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 align-middle">
+            Richtwert (Bundesdurchschnitt)
+          </span>
+        )}
+      </p>
+    </div>
+  </section>
+
+  {vnb && (
+    <section class="max-w-6xl mx-auto px-4 pt-8" aria-label="Fakten zum Netzbetreiber">
+      <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 text-sm sm:text-base leading-relaxed">
+        <p>
+          In <strong>{entry.plz} {entry.city}</strong> ist <strong>{vnb.name}</strong> der örtliche
+          Verteilnetzbetreiber. Für § 14a EnWG <strong>Modul 1</strong> beträgt die pauschale
+          Netzentgelt-Reduzierung dort <strong>{vnb.modul1_eur_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € brutto pro Jahr</strong>,
+          der reguläre Arbeitspreis liegt bei <strong>{vnb.arbeitspreis_ct_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh brutto</strong>
+          (Datenstand {statsData.data_stand}).
+          {vnb.is_estimated && (
+            <em>Hinweis: Richtwert (Bundesdurchschnitt), da kein aktuelles Preisblatt vorliegt.</em>
+          )}
+        </p>
+      </div>
+    </section>
+  )}
+
+  <section class="max-w-6xl mx-auto px-4 py-8">
+    <Calculator presetPlz={entry.plz} presetLabel={`${entry.plz} ${entry.city}`} />
+  </section>
+
+  {vnb && (
+    <section class="max-w-6xl mx-auto px-4 py-8">
+      <h2 class="text-xl font-extrabold mb-4">Lokale Tarife: {vnb.name} vs. Bundesdurchschnitt</h2>
+      <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+              <th class="p-3 font-bold">Tarifbestandteil (§ 14a EnWG)</th>
+              <th class="p-3 font-bold text-right">{entry.plz} {entry.city}</th>
+              <th class="p-3 font-bold text-right">Bundesdurchschnitt</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <td class="p-3">Modul 1 — pauschale Reduzierung (brutto)</td>
+              <td class="p-3 text-right font-semibold">
+                {vnb.modul1_eur_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €/Jahr
+                {vnb.is_estimated && <span class="block text-xs text-amber-700">Richtwert</span>}
+              </td>
+              <td class="p-3 text-right text-slate-500">{statsData.bundesdurchschnitt_modul1_eur_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €/Jahr</td>
+            </tr>
+            <tr>
+              <td class="p-3">Arbeitspreis Netzentgelt (brutto, Referenz)</td>
+              <td class="p-3 text-right font-semibold">{vnb.arbeitspreis_ct_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh</td>
+              <td class="p-3 text-right text-slate-500">{statsData.bundesdurchschnitt_arbeitspreis_ct_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh</td>
+            </tr>
+            {m3 && !m3.is_fallback && (
+              <>
+                <tr>
+                  <td class="p-3">Modul 3 — Niedertarif (NT, brutto)</td>
+                  <td class="p-3 text-right font-semibold">{m3.nt_ct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh</td>
+                  <td class="p-3 text-right text-slate-500">—</td>
+                </tr>
+                <tr>
+                  <td class="p-3">Modul 3 — Standardtarif (ST, brutto)</td>
+                  <td class="p-3 text-right font-semibold">{m3.st_ct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh</td>
+                  <td class="p-3 text-right text-slate-500">—</td>
+                </tr>
+                <tr>
+                  <td class="p-3">Modul 3 — Hochtarif (HT, brutto)</td>
+                  <td class="p-3 text-right font-semibold">{m3.ht_ct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh</td>
+                  <td class="p-3 text-right text-slate-500">—</td>
+                </tr>
+              </>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {vnb.preisblatt_url && (
+        <p class="mt-3 text-sm">
+          <a href={vnb.preisblatt_url} target="_blank" rel="noopener nofollow" class="font-semibold text-accent-dark">
+            Offizielles Preisblatt (PDF) von {vnb.name} öffnen →
+          </a>
+        </p>
+      )}
+      <div class="mt-6 max-w-md"><AdSlot slot={`plz-${entry.plz}-sidebar`} label="Werbung" /></div>
+    </section>
+  )}
+
+  {m3 && q1.length > 0 && (
+    <section class="max-w-6xl mx-auto px-4 py-8">
+      <h2 class="text-xl font-extrabold mb-4">Zeitfenster Modul 3 in {entry.plz} {entry.city} (Quartal 1)</h2>
+      <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+              <th class="p-3 font-bold">Quartal</th>
+              <th class="p-3 font-bold">Stufe</th>
+              <th class="p-3 font-bold">Von</th>
+              <th class="p-3 font-bold">Bis</th>
+              <th class="p-3 font-bold text-right">Tarif (brutto)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {m3.zeitfenster.map((z) => (
+              <tr>
+                <td class="p-3">{z.quartal}. Quartal</td>
+                <td class="p-3">
+                  <span class={`text-xs font-bold px-2 py-0.5 rounded-full ${z.stufe === 'NT' ? 'bg-emerald-100 text-emerald-800' : z.stufe === 'HT' ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{z.stufe}</span>
+                </td>
+                <td class="p-3">{z.von} Uhr</td>
+                <td class="p-3">{z.bis} Uhr</td>
+                <td class="p-3 text-right font-semibold">
+                  {(z.stufe === 'NT' ? m3.nt_ct : z.stufe === 'HT' ? m3.ht_ct : m3.st_ct).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-xs text-slate-400 mt-2">Alle nicht aufgeführten Zeiten gelten als Standardtarif (ST). Datenstand: {statsData.data_stand}.</p>
+    </section>
+  )}
+
+  <section class="max-w-4xl mx-auto px-4 py-8">
+    <h2 class="text-xl font-extrabold mb-4">FAQ zu {entry.plz} {entry.city}</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <div class="max-w-6xl mx-auto px-4 pb-8">
+    <AdSlot slot={`plz-${entry.plz}-unten`} label="Werbung" />
+  </div>
+</BaseLayout>

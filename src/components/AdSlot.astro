@@ -1,0 +1,14 @@
+---
+interface Props {
+  slot: string;
+  label?: string;
+  class?: string;
+}
+
+const { slot, label = 'Werbung', class: className = '' } = Astro.props;
+---
+
+<!-- Reservierter AdSense-Slot: später hier der <script async src="https://pagead2...">-Tag -->
+<div class={`ad-slot ${className}`} data-slot={slot} aria-label={label}>
+  <span>{label}</span>
+</div>

@@ -1,0 +1,177 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+  ogImage?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description,
+  canonical = Astro.url.pathname,
+  ogImage = '/og-image.svg',
+  jsonLd,
+  noindex = false,
+} = Astro.props;
+
+const site = 'https://netzentgelte-rechner.de';
+// Kanonski URL uvijek s trailing slashom (konzistentno sa sitemapom i internim linkovima)
+const canonicalPath = canonical.endsWith('/') ? canonical : `${canonical}/`;
+const canonicalUrl = `${site}${canonicalPath}`;
+const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Netzentgelte-Rechner.de" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={`${site}${ogImage}`} />
+    <meta property="og:locale" content="de_DE" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Consent Mode v2: Defaults gesetzt, bis der Banner beantwortet wird (AdSense-ready) -->
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied',
+        functionality_storage: 'denied',
+        security_storage: 'granted',
+        wait_for_update: 2000,
+      });
+    </script>
+    {jsonLdArr.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
+    <slot name="head" />
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+      <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+        <a href="/" class="flex items-center gap-2 font-extrabold text-lg text-ink">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="7" fill="#0F172A" />
+            <path d="M17.5 5 8 18h6l-1.5 9L22 14h-6l1.5-9z" fill="#059669" />
+          </svg>
+          <span>Netzentgelte-<span class="text-accent">Rechner</span>.de</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
+          <a href="/" class="hover:text-ink">Rechner</a>
+          <a href="/#staedte" class="hover:text-ink">Städte &amp; PLZ</a>
+          <a href="/#netzbetreiber" class="hover:text-ink">Netzbetreiber</a>
+          <a href="/methodik" class="hover:text-ink">Methodik</a>
+          <a href="/impressum" class="hover:text-ink">Impressum</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full">
+      <slot />
+    </main>
+
+    <footer class="bg-ink text-slate-300 mt-16">
+      <div class="max-w-6xl mx-auto px-4 py-10 grid gap-8 md:grid-cols-3 text-sm">
+        <div>
+          <p class="font-bold text-white mb-2">Netzentgelte-Rechner.de</p>
+          <p>
+            Unabhängiger Rechner für die § 14a EnWG-Netzentgelte (Modul 1, Modul 2 und Modul 3)
+            nach Postleitzahl. Keine offizielle Seite der Bundesnetzagentur.
+          </p>
+        </div>
+        <div>
+          <p class="font-bold text-white mb-2">Rechner</p>
+          <ul class="space-y-1">
+            <li><a href="/" class="hover:text-white">§ 14a Rechner (Startseite)</a></li>
+            <li><a href="/#staedte" class="hover:text-white">Top-Städte &amp; PLZ</a></li>
+            <li><a href="/#netzbetreiber" class="hover:text-white">Top-Netzbetreiber</a></li>
+            <li><a href="/methodik" class="hover:text-white">Methodik &amp; Datenquellen</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="font-bold text-white mb-2">Rechtliches</p>
+          <ul class="space-y-1">
+            <li><a href="/impressum" class="hover:text-white">Impressum (§ 5 DDG)</a></li>
+            <li><a href="/datenschutz" class="hover:text-white">Datenschutzerklärung</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="border-t border-slate-700/60">
+        <div class="max-w-6xl mx-auto px-4 py-4 text-xs text-slate-400">
+          © {new Date().getFullYear()} Netzentgelte-Rechner.de — Alle Angaben ohne Gewähr. Datenstand: 2026/2027.
+        </div>
+      </div>
+    </footer>
+
+    <!-- Cookie-Banner (leichtgewichtig, Consent Mode v2-kompatibel) -->
+    <div
+      id="cookie-banner"
+      class="hidden fixed bottom-0 inset-x-0 z-50 bg-white border-t border-slate-200 shadow-lg"
+      role="dialog"
+      aria-label="Cookie-Hinweis"
+    >
+      <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 text-sm">
+        <p class="text-slate-600 flex-1">
+          Wir verwenden Cookies, um unsere Website optimal zu gestalten und — nach Ihrer Zustimmung —
+          Werbeanzeigen (z.&nbsp;B. Google AdSense) auszuspielen. Details finden Sie in der
+          <a href="/datenschutz" class="font-semibold text-ink">Datenschutzerklärung</a>.
+        </p>
+        <div class="flex gap-2 shrink-0">
+          <button
+            id="cookie-decline"
+            class="px-4 py-2 rounded-lg border border-slate-300 font-semibold text-slate-600 hover:bg-slate-50"
+            >Nur notwendige</button
+          >
+          <button
+            id="cookie-accept"
+            class="px-4 py-2 rounded-lg bg-accent text-white font-semibold hover:bg-accent-dark"
+            >Alle akzeptieren</button
+          >
+        </div>
+      </div>
+    </div>
+    <script is:inline>
+      (function () {
+        var banner = document.getElementById('cookie-banner');
+        var stored = null;
+        try { stored = localStorage.getItem('nz-consent'); } catch (e) {}
+        if (!stored) banner.classList.remove('hidden');
+        function apply(v) {
+          try { localStorage.setItem('nz-consent', v); } catch (e) {}
+          banner.classList.add('hidden');
+          if (typeof gtag === 'function') {
+            gtag('consent', 'update', {
+              ad_storage: v === 'all' ? 'granted' : 'denied',
+              ad_user_data: v === 'all' ? 'granted' : 'denied',
+              ad_personalization: v === 'all' ? 'granted' : 'denied',
+              analytics_storage: v === 'all' ? 'granted' : 'denied',
+            });
+          }
+        }
+        document.getElementById('cookie-accept').addEventListener('click', function () { apply('all'); });
+        document.getElementById('cookie-decline').addEventListener('click', function () { apply('essential'); });
+      })();
+    </script>
+  </body>
+</html>

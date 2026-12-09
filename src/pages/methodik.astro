@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData } from '../lib/data';
+---
+
+<BaseLayout
+  title="Methodik & Datenquellen | Netzentgelte-Rechner.de"
+  description="Transparente Erklärung, wie der § 14a EnWG-Rechner rechnet: Formeln für Modul 1, Modul 2 und Modul 1+3 sowie die Datenquellen (BNetzA, vnbdigital, OpenPLZ, Par14a-Database)."
+  canonical="/methodik"
+>
+  <section class="max-w-3xl mx-auto px-4 py-12">
+    <h1 class="text-3xl font-extrabold mb-6">Methodik &amp; Datenquellen</h1>
+    <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+      Diese Seite erklärt transparent, welche Daten wir verwenden und wie der Rechner die Ersparnis
+      nach § 14a EnWG berechnet. Datenstand: <strong>{statsData.data_stand}</strong>.
+    </p>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">1. Datenquellen</h2>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2">
+      <li>
+        <strong>OpenPLZ API</strong> (openplzapi.org) — alle {statsData.plz_count.toLocaleString('de-DE')} deutschen
+        Postleitzahlen mit Orts-, Kreis- und Bundesland-Zuordnung.
+      </li>
+      <li>
+        <strong>Par14a-Database</strong> (github.com/the78mole/Par14a-Database) — von der Community
+        gepflegte, öffentlich zugängliche Sammlung der § 14a-Preisblätter deutscher Verteilnetzbetreiber
+        ({statsData.vnb_count} Netzbetreiber, davon {statsData.vnb_estimated_count} mit geschätztem Richtwert).
+      </li>
+      <li>
+        <strong>BNetzA / vnbdigital.de</strong> — Datenstand und Plausibilisierung der Netzbetreiber-Daten;
+        das PLZ→VNB-Mapping kann optional live über die vnbdigital-API erfolgen (Paket <code class="text-xs bg-slate-100 px-1 py-0.5 rounded">vnbdigital-client</code>).
+      </li>
+    </ul>
+    <p class="text-sm text-slate-700 mt-3 leading-relaxed">
+      Die Preisblätter der Netzbetreiber weisen die Netzentgelte <strong>netto</strong> aus. Alle Angaben auf
+      dieser Website werden mit der Umsatzsteuer von 19 % auf <strong>brutto</strong> umgerechnet.
+      Liegt für einen Netzbetreiber kein aktuelles Preisblatt vor, verwenden wir den deutschen
+      Durchschnittswert (Modul 1: {statsData.estimated_modul1_eur_brutto.toLocaleString('de-DE')} €/Jahr,
+      Arbeitspreis: {statsData.estimated_arbeitspreis_ct_brutto.toLocaleString('de-DE')} ct/kWh) und kennzeichnen
+      den Wert ausdrücklich als „Richtwert (Bundesdurchschnitt)“.
+    </p>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">2. Annahmen des Rechners</h2>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2">
+      <li>Wallbox: 18 kWh/100 km; Standardwert 12.000 km/Jahr = 2.160 kWh/Jahr.</li>
+      <li>Wärmepumpe: Standardwert 4.500 kWh/Jahr Heizstrom (anpassbar).</li>
+      <li>Batteriespeicher (&gt; 4,2 kW): pauschal 500 kWh/Jahr Netzladung.</li>
+      <li>NT-Anteil (Modul 3): automatisch gewichteter Standard — Wallbox 70 %, Wärmepumpe 45 %, Speicher 70 %; in den erweiterten Parametern überschreibbar.</li>
+      <li>Modul 2 ohne vorhandenen zweiten Zähler: einmalig 250 € Einbau, 50 €/Jahr Messstelle (2. Zähler + Steuerbox), 110 €/Jahr Grundpreis zweiter Liefervertrag.</li>
+      <li>Modul 1 und Modul 3: zusätzlich 50 €/Jahr für die Steuerbox (Messstellenbetrieb).</li>
+    </ul>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">3. Formeln (alle Beträge brutto, pro Jahr)</h2>
+    <div class="space-y-4 text-sm">
+      <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <p class="font-bold mb-1">Ohne § 14a (Referenz)</p>
+        <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded break-all">Ersparnis = 0 €</code>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <p class="font-bold mb-1">Modul 1 — pauschale Reduzierung</p>
+        <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded break-all">Ersparnis/Jahr = modul1_eur_brutto − msb_steuerbox</code>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <p class="font-bold mb-1">Modul 2 — 60 % Arbeitspreis-Reduzierung (2. Zähler erforderlich)</p>
+        <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded break-all">Brutto-Ersparnis/Jahr = kWh_gesamt × arbeitspreis_ct_brutto × 0,60 ÷ 100</code><br />
+        <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded break-all">Fixe Abzüge/Jahr = (ohne 2. Zähler: msb_z2 + grundpreis_z2, sonst 0)</code><br />
+        <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded break-all">Einmalig = (ohne 2. Zähler: einbaukosten_z2, sonst 0)</code><br />
+        <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded break-all">Ersparnis in N Jahren = (Brutto-Ersparnis − fixe Abzüge) × N − Einmalkosten</code>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <p class="font-bold mb-1">Modul 1 + 3 — Pauschale + zeitvariable Netzentgelte</p>
+        <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded break-all">Ersparnis/Jahr = Ersparnis Modul 1 + kWh_gesamt × (nt_anteil × (st_ct − nt_ct) − ht_anteil × (ht_ct − st_ct)) ÷ 100</code>
+        <p class="text-xs text-slate-500 mt-2">
+          ht_anteil = 1 − nt_anteil. Veröffentlicht der Netzbetreiber keine eigenen NT/HT-Werte, werden
+          Richtfaktoren angesetzt: nt_ct = 0,40 × arbeitspreis, st_ct = arbeitspreis, ht_ct = 1,60 × arbeitspreis
+          (im Rechner entsprechend gekennzeichnet).
+        </p>
+      </div>
+    </div>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">4. Haftungsausschluss für Berechnungen und Tarifdaten</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Dieser Rechner dient ausschließlich der Orientierung. Die dargestellten Berechnungen, Tarifdaten
+      und Vergleiche (insbesondere zu § 14a EnWG — Modul 1, Modul 2 und Modul 3) sind
+      <strong>unverbindliche Modellrechnungen</strong>. Maßgeblich für Ihre Netzentgelte sind
+      ausschließlich das gültige Preisblatt Ihres örtlichen Verteilnetzbetreibers, Ihre individuellen
+      Verträge mit Netzbetreiber und Stromlieferant sowie die Festlegungen der Bundesnetzagentur.
+    </p>
+    <p class="text-sm text-slate-700 leading-relaxed mt-2">
+      Der Betreiber haftet nicht für Abweichungen, die sich aus Ihrem <strong>individuellen Vertrag</strong>
+      (z. B. abweichende Konditionen, Sonderpreisvereinbarungen, nicht mehr gültige oder zwischenzeitlich
+      geänderte Preisblätter) oder aus <strong>Änderungen der Netzentgelte</strong> ergeben — etwa durch
+      neue Festlegungen der Bundesnetzagentur, Beschlüsse nach EnFG oder gesetzliche Änderungen (EnWG,
+      EnFG, UStG) nach dem angegebenen Datenstand {statsData.data_stand}. Die ausgewiesenen Werte können
+      zudem Rundungs-, Erfassungs- oder Übertragungsfehler enthalten. Für Vermögensschäden aus der
+      Nutzung dieser Website haftet der Betreiber nur bei Vorsatz oder grober Fahrlässigkeit. Alle
+      Angaben ohne Gewähr.
+    </p>
+  </section>
+</BaseLayout>

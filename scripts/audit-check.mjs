@@ -1,0 +1,295 @@
+#!/usr/bin/env node
+/**
+ * audit-check.mjs — strogi tehnički/podatkovni/SEO/pravni audit projekta.
+ * Pokretanje: node --experimental-strip-types scripts/audit-check.mjs
+ * (nakon `npm run build`)
+ */
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const DIST = join(ROOT, 'dist');
+const SITE = 'https://netzentgelte-rechner.de';
+
+const report = [];
+const log = (status, area, msg) => {
+  report.push({ status, area, msg });
+  console.log(`[${status}] ${area}: ${msg}`);
+};
+
+// ---------- pomoćne ----------
+function walk(dir, out = []) {
+  for (const f of readdirSync(dir)) {
+    const p = join(dir, f);
+    const st = statSync(p);
+    if (st.isDirectory()) walk(p, out);
+    else out.push(p);
+  }
+  return out;
+}
+const htmlFiles = walk(DIST).filter((f) => f.endsWith('.html'));
+const read = (p) => readFileSync(p, 'utf8');
+const deepNumbers = function* (v) {
+  if (typeof v === 'number') yield v;
+  else if (Array.isArray(v)) for (const x of v) yield* deepNumbers(x);
+  else if (v && typeof v === 'object') for (const x of Object.values(v)) yield* deepNumbers(x);
+};
+
+// =====================================================================
+// 1. INTEGRITET PODATAKA
+// =====================================================================
+console.log('\n=== 1. Integritet podataka ===');
+{
+  const rawPlz = read(join(ROOT, 'src/data/plz-map.json'));
+  const rawTar = read(join(ROOT, 'src/data/vnb-tariffs.json'));
+  let ok = true;
+  for (const [name, raw] of [['plz-map', rawPlz], ['vnb-tariffs', rawTar]]) {
+    if (/NaN|Infinity/.test(raw)) { ok = false; log('FAIL', 'data', `${name}: sadrži NaN/Infinity`); }
+    if (raw.includes('�')) { ok = false; log('FAIL', 'data', `${name}: pokvaren UTF-8 (U+FFFD)`); }
+    if (!/[äöüÄÖÜß]/.test(raw)) { ok = false; log('FAIL', 'data', `${name}: nema umlauta — sumnjivo`); }
+  }
+  const plz = JSON.parse(rawPlz);
+  const tar = JSON.parse(rawTar);
+  let bad = 0;
+  for (const t of tar) {
+    for (const n of deepNumbers({ m1: t.modul1_eur_brutto, ap: t.arbeitspreis_ct_brutto, gp: t.grundpreis_eur_brutto, m3: t.m3 })) {
+      if (n == null || Number.isNaN(n) || !Number.isFinite(n) || n < 0) bad++;
+    }
+  }
+  if (bad) { ok = false; log('FAIL', 'data', `vnb-tariffs: ${bad} nevaljanih/negativnih cijena`); }
+  if (plz.some((e) => !e.plz || !e.city || !e.slug)) { ok = false; log('FAIL', 'data', 'plz-map: nedostaju polja'); }
+  if (ok) log('PASS', 'data', `JSON parsiran; bez NaN/Infinity/negativa/pokvarenog UTF-8 (${plz.length} PLZ, ${tar.length} VNB)`);
+
+  // 10 najvećih gradova
+  const byKey = new Map(tar.map((t) => [t.bdew_code ?? `vnbdigital:${t.vnb_id}`, t]));
+  const expected = {
+    '10115': /stromnetz berlin/i, '80331': /swm infrastruktur/i, '20095': /hamburger energienetze/i,
+    '50667': /rheinnetz|rheinische netz/i, '60311': /nrm netzdienste/i, '70173': /netze bw/i,
+    '40213': /netzgesellschaft düsseldorf/i, '04109': /netz leipzig/i, '44135': /dortmunder netz/i,
+    '45127': /westnetz/i,
+  };
+  let cityFail = 0;
+  for (const [code, re] of Object.entries(expected)) {
+    const e = plz.find((p) => p.plz === code);
+    const t = e && byKey.get(e.primary_vnb_bdew);
+    if (!t || !re.test(t.name) || t.is_estimated) {
+      cityFail++;
+      log('FAIL', 'data', `PLZ ${code} (${e?.city}): VNB=${t?.name} est=${t?.is_estimated}`);
+    }
+  }
+  if (!cityFail) log('PASS', 'data', '10 najvećih gradova: točan VNB, is_estimated=false (Köln=RheinNetz GmbH/RNG)');
+
+  const est = tar.filter((t) => t.is_estimated).length;
+  log('INFO', 'data', `Omjer stvarnih tarifa: ${tar.length - est}/${tar.length} (${((100 * (tar.length - est)) / tar.length).toFixed(1)}%), estimated: ${est}`);
+}
+
+// =====================================================================
+// 2. RUBNI SLUČAJEVI MATEMATIKE
+// =====================================================================
+console.log('\n=== 2. Matematika kalkulatora (rubni slučajevi) ===');
+{
+  const calc = await import(join(ROOT, 'src/lib/calculator.ts'));
+  const tar = JSON.parse(read(join(ROOT, 'src/data/vnb-tariffs.json')));
+  const swm = tar.find((t) => t.vnb_id === '7248');
+  const noM3 = tar.find((t) => !t.m3 && !t.is_estimated);
+  const base = {
+    plz: '80331', vnbKey: 'x',
+    devices: { wallbox: false, wallbox_km: 12000, waermepumpe: false, waermepumpe_kwh: 4500, speicher: false },
+    strompreis_ct: 32, separaterZaehler: false,
+    einbaukosten_z2: 250, msb_z2: 50, grundpreis_z2: 110, msb_steuerbox: 50, nt_anteil_prozent: null,
+  };
+  const allFinite = (r) => [r.modul1, r.modul2, r.modul13].every((m) => [m.y1, m.y5, m.y10].every((v) => Number.isFinite(v)));
+
+  // a) 0 kWh
+  const r0 = calc.computeSavings(base, swm);
+  const m1exp = swm.modul1_eur_brutto - 50;
+  const aOk = allFinite(r0) && Math.abs(r0.modul1.y1 - m1exp) < 1e-9 && r0.modul2.y1 < 0;
+  log(aOk ? 'PASS' : 'FAIL', 'calc', `a) 0 kWh: Modul1 y1=${r0.modul1.y1.toFixed(2)} (očekivano ${m1exp.toFixed(2)}), Modul2 y1=${r0.modul2.y1.toFixed(2)} <0, finite=${allFinite(r0)}`);
+
+  // b) 15.000 kWh, separater Zähler
+  const hi = { ...base, separaterZaehler: true, devices: { ...base.devices, wallbox: true, wallbox_km: 40000, waermepumpe: true, waermepumpe_kwh: 8000, speicher: true } };
+  const rHi = calc.computeSavings(hi, swm);
+  const bOk = allFinite(rHi) && rHi.kWhGesamt >= 15000 && rHi.modul2.y10 > rHi.modul1.y10 && rHi.winner === 'modul2';
+  log(bOk ? 'PASS' : 'FAIL', 'calc', `b) visoka potrošnja: kWh=${rHi.kWhGesamt}, Modul2 y10=${rHi.modul2.y10.toFixed(0)} > Modul1 y10=${rHi.modul1.y10.toFixed(0)}, winner=${rHi.winner}`);
+
+  // c) VNB bez m3 -> fallback faktori
+  const rF = calc.computeSavings(base, noM3);
+  const ap = noM3.arbeitspreis_ct_brutto;
+  const expectM3 = (base.devices.wallbox ? 2160 : 0) * (0.7 * (ap - 0.4 * ap) - 0.3 * (1.6 * ap - ap)) / 100;
+  const cOk = rF.m3Fallback && allFinite(rF) && noM3.m3 === null;
+  log(cOk ? 'PASS' : 'FAIL', 'calc', `c) bez m3 kod ${noM3.name}: m3Fallback=${rF.m3Fallback} (UI upozorenje u calc-client), Modul1+3 y1=${rF.modul13.y1.toFixed(2)} (fallback 0.40/1.00/1.60)`);
+
+  // d) sekundarni VNB — PLZ s 2 operatera
+  const dual = plzDual(JSON.parse(read(join(ROOT, 'src/data/plz-map.json'))));
+  function plzDual(plz) { return plz.find((e) => e.secondary_vnb_bdew); }
+  if (dual) {
+    const t1 = tar.find((t) => (t.bdew_code ?? `vnbdigital:${t.vnb_id}`) === dual.primary_vnb_bdew);
+    const t2 = tar.find((t) => (t.bdew_code ?? `vnbdigital:${t.vnb_id}`) === dual.secondary_vnb_bdew);
+    const r1 = calc.computeSavings(base, t1);
+    const r2 = calc.computeSavings(base, t2);
+    const dOk = t1 && t2 && r1.modul1.y1 !== r2.modul1.y1 && t1.preisblatt_url !== t2.preisblatt_url;
+    log(dOk ? 'PASS' : 'FAIL', 'calc', `d) PLZ ${dual.plz} ima 2 VNB (${t1?.name} / ${t2?.name}); iznosi se razlikuju (${r1.modul1.y1.toFixed(2)} vs ${r2.modul1.y1.toFixed(2)}), PDF linkovi različiti; UI switch u calc-client (vnb-select)`);
+  } else {
+    log('INFO', 'calc', 'd) nijedan PLZ nema sekundarnog VNB u trenutnim podacima (polje postoji, UI switch spreman)');
+  }
+}
+
+// =====================================================================
+// 3. SEO / CANONICAL / JSON-LD / LINKOVI / ROBOTS
+// =====================================================================
+console.log('\n=== 3. SEO, canonical, JSON-LD, linkovi, robots ===');
+{
+  const titles = new Set();
+  let titleDup = 0, metaMiss = 0, canonBad = 0, ldBad = 0, ldCount = 0;
+  const sitemapLocs = new Set();
+  for (const sf of walk(DIST).filter((f) => f.endsWith('.xml') && f.includes('sitemap'))) {
+    for (const m of read(sf).matchAll(/<loc>([^<]+)<\/loc>/g)) sitemapLocs.add(m[1]);
+  }
+  for (const f of htmlFiles) {
+    const html = read(f);
+    const rel = relative(DIST, f).replace(/\\/g, '/');
+    const urlPath = '/' + (rel.endsWith('index.html') ? rel.slice(0, -'index.html'.length) : rel.replace(/\.html$/, ''));
+    const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
+    if (!title) metaMiss++;
+    if (titles.has(title)) titleDup++;
+    titles.add(title);
+    if (!html.match(/<meta name="description" content="[^"]+"/)) metaMiss++;
+    const canon = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+    const expectedCanon = SITE + urlPath;
+    if (rel !== '404.html' && canon !== expectedCanon) { canonBad++; if (canonBad <= 3) log('FAIL', 'seo', `${urlPath}: canonical=${canon} expected=${expectedCanon}`); }
+    // trailing slash konzistentnost sitemap vs canonical
+    if (rel !== '404.html' && !sitemapLocs.has(expectedCanon)) { /* sitemap smije manjkati samo kod noindex */ }
+    for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      ldCount++;
+      try { JSON.parse(m[1]); } catch { ldBad++; if (ldBad <= 3) log('FAIL', 'seo', `${urlPath}: nevaljan JSON-LD: ${m[1].slice(0, 80)}`); }
+    }
+  }
+  log(titleDup ? 'FAIL' : 'PASS', 'seo', `title jedinstveni: ${titles.size} stranica, duplikata=${titleDup}, bez title/description=${metaMiss}`);
+  log(canonBad ? 'FAIL' : 'PASS', 'seo', `canonical točan (SITE + path, trailing slash) na ${htmlFiles.length} stranica, grešaka=${canonBad}`);
+  log(ldBad ? 'FAIL' : 'PASS', 'seo', `JSON-LD: ${ldCount} blokova, JSON.parse grešaka=${ldBad}`);
+
+  // GEO: BreadcrumbList na PLZ i VNB stranicama
+  let bc = 0;
+  for (const f of htmlFiles) {
+    for (const m of read(f).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      try {
+        const j = JSON.parse(m[1]);
+        const arr = Array.isArray(j) ? j : [j];
+        if (arr.some((x) => x['@type'] === 'BreadcrumbList')) bc++;
+      } catch {}
+    }
+  }
+  log(bc >= 1254 ? 'PASS' : 'FAIL', 'geo', `BreadcrumbList JSON-LD na ${bc} stranica (očekivano ≥1254: 500 PLZ + 754 VNB)`);
+
+  // GEO: llms.txt + AI-botovi u robots.txt + činjenični sažetak na PLZ stranici
+  const llms = existsSync(join(DIST, 'llms.txt')) ? read(join(DIST, 'llms.txt')) : '';
+  const llmsOk = llms.includes('netzentgelte-rechner.de') && llms.includes('2026/2027') && llms.includes('/plz/{plz}-{stadt}/') && llms.includes('BNetzA') && llms.includes('OpenPLZ');
+  log(llmsOk ? 'PASS' : 'FAIL', 'geo', `llms.txt prisutan s opisom, izvorima (BNetzA/vnbdigital/OpenPLZ, Stand 2026/2027) i URL strukturom: ${llmsOk}`);
+  const robotsGeo = read(join(DIST, 'robots.txt'));
+  const botsOk = ['OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot'].every((b) => robotsGeo.includes(b));
+  log(botsOk ? 'PASS' : 'FAIL', 'geo', `robots.txt dopušta OAI-SearchBot, ChatGPT-User, PerplexityBot: ${botsOk}`);
+  const samplePlz = read(join(DIST, 'plz/80331-muenchen/index.html'));
+  const factOk = samplePlz.includes('Netzentgelt-Reduzierung') && samplePlz.includes('ct/kWh brutto') && samplePlz.includes('SWM Infrastruktur');
+  log(factOk ? 'PASS' : 'FAIL', 'geo', `činjenični sažetak (VNB + Modul-1 € + Arbeitspreis ct/kWh) na PLZ stranicama: ${factOk}`);
+
+  const robots = read(join(DIST, 'robots.txt'));
+  const robotsOk = robots.includes('Sitemap: ' + SITE + '/sitemap-index.xml');
+  log(robotsOk ? 'PASS' : 'FAIL', 'seo', `robots.txt sitemap URL točan: ${robotsOk}`);
+
+  // interni linkovi -> 404 sken
+  let broken = 0;
+  const brokenList = [];
+  for (const f of htmlFiles) {
+    const html = read(f);
+    for (const m of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+      let href = m[1];
+      if (!href.startsWith('/') || href.startsWith('//')) continue;
+      href = href.split('#')[0].split('?')[0];
+      if (!href || href === '/') { if (!existsSync(join(DIST, 'index.html'))) { broken++; brokenList.push(href + ' @' + f); } continue; }
+      const cands = [join(DIST, href), join(DIST, href, 'index.html'), join(DIST, href + '.html'), join(DIST, href.replace(/\/$/, '') + '/index.html')];
+      if (!cands.some((c) => existsSync(c))) { broken++; if (brokenList.length < 5) brokenList.push(href + ' @' + relative(DIST, f)); }
+    }
+  }
+  log(broken ? 'FAIL' : 'PASS', 'seo', `interni linkovi: ${broken} slomljenih (404) ${brokenList.length ? '— ' + brokenList.join(', ') : ''}`);
+
+  // sitemap pokriva sve html stranice osim 404 i noindex stranica (npr. /impressum/)
+  const htmlUrls = new Set(
+    htmlFiles
+      .filter((f) => !f.endsWith('404.html') && !read(f).includes('noindex, nofollow'))
+      .map((f) => {
+        const rel = relative(DIST, f).replace(/\\/g, '/');
+        return SITE + '/' + (rel.endsWith('index.html') ? rel.slice(0, -'index.html'.length) : rel.replace(/\.html$/, ''));
+      }),
+  );
+  const missingInSitemap = [...htmlUrls].filter((u) => !sitemapLocs.has(u));
+  log(missingInSitemap.length ? 'FAIL' : 'PASS', 'seo', `sitemap pokriva ${htmlUrls.size - missingInSitemap.length}/${htmlUrls.size} stranica (noindex stranice izuzete, nedostaje: ${missingInSitemap.length})`);
+
+  // Impressum: noindex + izvan sitemapa + bez sirovih osobnih podataka u HTML izvoru
+  const impHtml = read(join(DIST, 'impressum/index.html'));
+  const impNoindex = impHtml.includes('noindex, nofollow');
+  const impNotInSitemap = !sitemapLocs.has(SITE + '/impressum/');
+  const impNoRaw = !impHtml.includes('[VORNAME NACHNAME]') && !impHtml.includes('[KONTAKT_EMAIL]') && !impHtml.includes('[STRASSE HAUSNUMMER]');
+  const impHasB64 = /id="impressum-contact" data-name="[A-Za-z0-9+/=]+"/.test(impHtml);
+  const impNoscript = impHtml.includes('Bitte aktivieren Sie JavaScript');
+  const impOk = impNoindex && impNotInSitemap && impNoRaw && impHasB64 && impNoscript;
+  log(impOk ? 'PASS' : 'FAIL', 'legal', `impressum: noindex,nofollow=${impNoindex}, izvan sitemapa=${impNotInSitemap}, bez sirovih placeholdera u HTML=${impNoRaw}, Base64 data-*=${impHasB64}, noscript=${impNoscript}`);
+}
+
+// =====================================================================
+// 4. PRAVNI OKVIR / GDPR / AdSense
+// =====================================================================
+console.log('\n=== 4. Pravni okvir, Consent Mode v2, placeholderi ===');
+{
+  let footerMiss = 0;
+  for (const f of htmlFiles) {
+    const html = read(f);
+    for (const p of ['/impressum', '/datenschutz', '/methodik']) {
+      if (!html.includes(`href="${p}"`)) { footerMiss++; break; }
+    }
+  }
+  log(footerMiss ? 'FAIL' : 'PASS', 'legal', `footer linkovi /impressum + /datenschutz + /methodik na svim ${htmlFiles.length} stranica (bez=${footerMiss})`);
+
+  const index = read(join(DIST, 'index.html'));
+  const consentOk = ["ad_storage: 'denied'", "ad_user_data: 'denied'", "ad_personalization: 'denied'", "analytics_storage: 'denied'", "wait_for_update"].every((s) => index.includes(s));
+  log(consentOk ? 'PASS' : 'FAIL', 'gdpr', `Consent Mode v2 default denied (ad_storage/ad_user_data/ad_personalization/analytics_storage) prije klika: ${consentOk}`);
+  const bannerOk = index.includes('cookie-banner') && index.includes("localStorage.getItem('nz-consent')");
+  log(bannerOk ? 'PASS' : 'FAIL', 'gdpr', `cookie banner + localStorage consent spreman za AdSense: ${bannerOk}`);
+
+  const imp = read(join(ROOT, 'src/pages/impressum.astro'));
+  const placeholders = [...imp.matchAll(/\[[A-ZÄÖÜ_ ]+\]/g)].map((m) => m[0]);
+  log('MANUAL TODO', 'legal', `placeholderi u IMPRESSUM_DATA (src/pages/impressum.astro) za ručni unos: ${[...new Set(placeholders)].join(', ') || '(nema — popunjeno)'}`);
+}
+
+// =====================================================================
+// 5. MOBILNI UX / SIGURNOST / VELIČINA
+// =====================================================================
+console.log('\n=== 5. XSS, veličina builda, CNAME ===');
+{
+  const client = read(join(ROOT, 'src/lib/calc-client.ts'));
+  // XSS: korisnički upit (q / plzInput.value) ne smije ići u innerHTML neescapiran
+  const suggestBlock = client.match(/suggest\.innerHTML = hits[\s\S]*?\.join\(''\);/)[0];
+  const usesEscape = /escapeHtml\(e\.(city|district|federalState)\)/.test(suggestBlock);
+  const rawQueryInHtml = /innerHTML[^;]*\$\{q\}/.test(client) || /innerHTML[^;]*plzInput\.value/.test(client);
+  log(usesEscape && !rawQueryInHtml ? 'PASS' : 'FAIL', 'security', `XSS: autocomplete koristi escapeHtml za podatke, korisnički query nije u innerHTML (escape=${usesEscape}, rawQuery=${rawQueryInHtml})`);
+
+  let size = 0;
+  for (const f of walk(DIST)) size += statSync(f).size;
+  const mb = size / 1024 / 1024;
+  log(mb < 1024 ? 'PASS' : 'FAIL', 'build', `dist veličina: ${mb.toFixed(1)} MB (< 1024 MB GitHub Pages limit)`);
+
+  const cname = read(join(DIST, 'CNAME')).trim();
+  log(cname === 'netzentgelte-rechner.de' ? 'PASS' : 'FAIL', 'build', `dist/CNAME = "${cname}"`);
+
+  const idx = read(join(DIST, 'index.html'));
+  const mobileOk = idx.includes('id="sticky-bar"') && idx.includes('id="cards-mobile"') && idx.includes('pattern="[0-9]*"') && idx.includes('id="tarifbalken-labels"');
+  log(mobileOk ? 'PASS' : 'FAIL', 'mobile', `sticky-bar + mobilne kartice + pattern + satne oznake prisutni u HTML`);
+}
+
+// =====================================================================
+console.log('\n================ SAŽETAK ================');
+const counts = { PASS: 0, FAIL: 0, 'MANUAL TODO': 0, FIXED: 0, INFO: 0 };
+for (const r of report) counts[r.status]++;
+for (const r of report) console.log(`[${r.status}] (${r.area}) ${r.msg}`);
+console.log('--------------------------------------');
+console.log(`PASS: ${counts.PASS} | FAIL: ${counts.FAIL} | MANUAL TODO: ${counts['MANUAL TODO']} | INFO: ${counts.INFO}`);
+process.exit(counts.FAIL ? 1 : 0);

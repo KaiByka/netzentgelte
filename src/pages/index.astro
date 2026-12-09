@@ -1,0 +1,171 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Calculator from '../components/Calculator.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { topCities, topVnbs, statsData, builtPlzSlugs } from '../lib/data';
+
+// Samo gradovi čije PLZ stranice stvarno postoje u buildu (MAX_PLZ_PAGES)
+const top30 = topCities(80).filter(({ entry }) => builtPlzSlugs.has(entry.slug)).slice(0, 30);
+const top20vnb = topVnbs(20);
+
+const faq = [
+  {
+    q: 'Was ist § 14a EnWG überhaupt?',
+    a: '§ 14a EnWG verpflichtet Verteilnetzbetreiber, Betreiber steuerbarer Verbrauchseinrichtungen (z. B. Wallbox, Wärmepumpe, Batteriespeicher ab 4,2 kW) ein reduziertes Netzentgelt anzubieten — wahlweise als pauschale Ermäßigung (Modul 1), als prozentuale Reduzierung des Arbeitspreises mit separatem Zähler (Modul 2) oder als Kombination aus Modul 1 und zeitvariablen Netzentgelten (Modul 3).',
+  },
+  {
+    q: 'Welches Modul lohnt sich wann?',
+    a: 'Modul 1 lohnt sich fast immer, sobald eine steuerbare Verbrauchseinrichtung vorhanden ist, weil die Pauschale unabhängig vom Verbrauch gezahlt wird. Modul 2 lohnt sich bei hohem Verbrauch der SvE, wenn ein zweiter Zähler vorhanden ist oder dessen Kosten durch die 60-prozentige Arbeitspreis-Reduzierung gedeckt werden. Modul 1+3 ist die Königslösung, wenn der Verbrauch flexibel in günstige Niedertarif-Zeiten (z. B. nachts) verschoben werden kann.',
+  },
+  {
+    q: 'Muss ich für § 14a einen neuen Zähler haben?',
+    a: 'Für Modul 1 und Modul 3 benötigen Sie eine Steuerbox bzw. ein intelligentes Messsystem (iMSys), das der Messstellenbetreiber stellt. Für Modul 2 ist ein separater Zählpunkt (2. Zähler) erforderlich — ohne diesen fallen Einbau- und laufende Kosten an, die unser Rechner automatisch berücksichtigt.',
+  },
+  {
+    q: 'Sind die Ergebnisse verbindlich?',
+    a: 'Nein. Der Rechner arbeitet mit öffentlich veröffentlichten Preisblättern der Netzbetreiber (Datenstand ' + statsData.data_stand + '). Maßgeblich ist ausschließlich das Preisblatt Ihres örtlichen Netzbetreibers. Fehlt ein aktuelles Preisblatt, kennzeichnen wir den Bundesdurchschnitt ausdrücklich als Richtwert.',
+  },
+  {
+    q: 'Wer ist mein Netzbetreiber?',
+    a: 'Geben Sie oben einfach Ihre Postleitzahl ein — wir ermitteln Ihren örtlichen Verteilnetzbetreiber (VNB) automatisch. In seltenen Fällen mit überlappenden Netzgebieten können Sie zwischen zwei Betreibern wechseln.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: '§ 14a EnWG Netzentgelte-Rechner',
+    url: 'https://netzentgelte-rechner.de/',
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Any',
+    inLanguage: 'de-DE',
+    description:
+      'Kostenloser Rechner zur Ermittlung der günstigsten § 14a EnWG Netzentgelt-Option (Modul 1, Modul 2, Modul 1+3) nach Postleitzahl.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title="§ 14a EnWG Rechner 2026/2027 — Netzentgelte sparen nach PLZ | Netzentgelte-Rechner.de"
+  description={`Berechnen Sie kostenlos, welches § 14a EnWG-Modul (1, 2 oder 1+3) für Ihren Netzbetreiber am günstigsten ist — nach Postleitzahl, inkl. Wallbox, Wärmepumpe und Batteriespeicher. Datenstand ${statsData.data_stand}.`}
+  jsonLd={jsonLd}
+>
+  <!-- Hero + Kalkulator above the fold -->
+  <section class="bg-gradient-to-b from-white to-bg border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 pt-10 pb-12">
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight max-w-3xl">
+        § 14a EnWG: Sparen Sie bis zu <span class="text-accent">60 % Netzentgelte</span> auf Wallbox, Wärmepumpe &amp; Speicher
+      </h1>
+      <p class="mt-4 text-slate-600 max-w-2xl text-base sm:text-lg">
+        Unser Rechner vergleicht Modul 1, Modul 2 und Modul 1+3 für Ihren örtlichen Netzbetreiber —
+        sekundenschnell, kostenlos und nach Postleitzahl. Datenstand: {statsData.data_stand}.
+      </p>
+      <div class="mt-8">
+        <Calculator />
+      </div>
+    </div>
+  </section>
+
+  <!-- Erklärung der Module -->
+  <section class="max-w-6xl mx-auto px-4 py-12">
+    <h2 class="text-2xl font-extrabold mb-6">Modul 1, Modul 2 oder Modul 1+3 — was steckt dahinter?</h2>
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-5">
+        <span class="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 mb-3">Modul 1</span>
+        <h3 class="font-bold text-lg mb-2">Pauschale Reduzierung</h3>
+        <p class="text-sm text-slate-600">
+          Sie erhalten eine feste, jährliche Ermäßigung des Netzentgelts (z. B. {statsData.bundesdurchschnitt_modul1_eur_brutto.toLocaleString('de-DE', { maximumFractionDigits: 0 })} €/Jahr im Bundesdurchschnitt) — unabhängig vom Verbrauch. Dafür wird eine Steuerbox installiert (ca. 50 €/Jahr Messstellenbetrieb).
+        </p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-5">
+        <span class="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 mb-3">Modul 2</span>
+        <h3 class="font-bold text-lg mb-2">60 % Arbeitspreis-Reduzierung</h3>
+        <p class="text-sm text-slate-600">
+          Die steuerbare Verbrauchseinrichtung bekommt einen <strong>separaten Zähler</strong>; dafür zahlen Sie nur 40 % des regulären Arbeitspreises. Lohnt sich besonders bei hohem Verbrauch (Wallbox, Wärmepumpe) — unser Rechner rechnet Einbau- und laufende Zählerkosten automatisch gegen.
+        </p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-5">
+        <span class="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 mb-3">Modul 1 + 3</span>
+        <h3 class="font-bold text-lg mb-2">Pauschale + zeitvariable Tarife</h3>
+        <p class="text-sm text-slate-600">
+          Kombination aus Modul 1 und zeitvariablen Netzentgelten: In der Niedertarif-Zeit (NT, meist nachts) zahlen Sie deutlich weniger, in der Hochtarif-Zeit (HT) mehr. Ideal, wenn Wallbox oder Wärmepumpe flexibel in die Nachtstunden shifted.
+        </p>
+      </div>
+    </div>
+    <div class="mt-8 flex justify-center">
+      <AdSlot slot="index-mitte" label="Werbung" />
+    </div>
+  </section>
+
+  <!-- Top 30 Städte -->
+  <section id="staedte" class="max-w-6xl mx-auto px-4 py-12">
+    <h2 class="text-2xl font-extrabold mb-2">Netzentgelte-Rechner für Ihre Stadt</h2>
+    <p class="text-sm text-slate-500 mb-6">Die 30 größten Städte Deutschlands — PLZ eingeben genügt, der Rest läuft automatisch:</p>
+    <ul class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-sm">
+      {top30.map(({ entry, vnb }) => (
+        <li>
+          <a
+            href={`/plz/${entry.slug}`}
+            class="block bg-white border border-slate-200 rounded-lg px-3 py-2.5 hover:border-accent"
+          >
+            <span class="font-semibold">{entry.plz} {entry.city}</span>
+            {vnb && <span class="block text-xs text-slate-400 truncate">{vnb.name}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="text-sm text-slate-500 mt-4">
+      Insgesamt {statsData.plz_count.toLocaleString('de-DE')} PLZ-Gebiete abgedeckt —
+      <a href={`#rechner`} class="font-semibold text-ink">direkt oben Ihre PLZ eingeben</a>.
+    </p>
+  </section>
+
+  <!-- Top 20 Netzbetreiber -->
+  <section id="netzbetreiber" class="max-w-6xl mx-auto px-4 py-12">
+    <h2 class="text-2xl font-extrabold mb-2">Die 20 größten Verteilnetzbetreiber (VNB)</h2>
+    <p class="text-sm text-slate-500 mb-6">Alle § 14a-Tarife im Vergleich — Datenstand {statsData.data_stand}:</p>
+    <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
+      {top20vnb.map((v) => (
+        <li>
+          <a
+            href={`/netzbetreiber/${v.slug}`}
+            class="block bg-white border border-slate-200 rounded-lg px-3 py-2.5 hover:border-accent"
+          >
+            <span class="font-semibold block truncate">{v.name}</span>
+            <span class="text-xs text-slate-400">
+              Modul 1: {v.modul1_eur_brutto.toLocaleString('de-DE', { maximumFractionDigits: 2 })} €/Jahr
+              {v.is_estimated && ' · Richtwert'}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- FAQ -->
+  <section class="max-w-4xl mx-auto px-4 py-12">
+    <h2 class="text-2xl font-extrabold mb-6">Häufige Fragen (FAQ)</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <div class="max-w-6xl mx-auto px-4 pb-8">
+    <AdSlot slot="index-unten" label="Werbung" />
+  </div>
+</BaseLayout>

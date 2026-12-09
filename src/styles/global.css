@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-ink: #0f172a;
+  --color-accent: #059669;
+  --color-accent-dark: #047857;
+  --color-bg: #f8fafc;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-bg text-ink font-sans antialiased;
+}
+
+/* Reservierter, ruhiger Werbe-Slot (AdSense kommt später).
+   Mobile: feste reservierte Höhe gegen CLS beim Einblenden von Anzeigen. */
+.ad-slot {
+  @apply flex items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-xs tracking-wide text-slate-400 min-h-[250px] md:min-h-[90px] w-full;
+}
+
+/* Range-Slider: 44px Touch-Ziel auf Mobilgeräten */
+input[type="range"] {
+  @apply w-full h-11 bg-transparent accent-[#059669] cursor-pointer;
+}
+
+/* Mindestens 44px hohe Touch-Ziele (WCAG) */
+.touch {
+  @apply min-h-[44px];
+}
+
+/* Platz für die mobile Sticky Bottom Bar */
+@media (max-width: 767px) {
+  body.has-sticky-bar {
+    padding-bottom: 4.5rem;
+  }
+}
+
+/* Details-Block */
+details summary {
+  @apply cursor-pointer list-none;
+}
+details summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Autocomplete */
+.plz-suggestion.active {
+  @apply bg-emerald-50;
+}
+
+/* Horizontales Balkendiagramm (reines CSS) */
+.bar-track {
+  @apply h-7 rounded-md bg-slate-100 overflow-hidden;
+}
+.bar-fill {
+  @apply h-full rounded-md;
+}
+
+/* 24h Tarifbalken */
+.hour-cell {
+  @apply h-10 flex-1 border-r border-white/60 last:border-r-0;
+}

@@ -1,0 +1,64 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Optional: podatkovni pipeline (best effort) — ako padne, build ide s
+      # kommitanim src/data/*.json iz repozitorija.
+      - name: Refresh tariff data (optional)
+        continue-on-error: true
+        run: |
+          python3 -m pip install -r scripts/requirements.txt
+          python3 scripts/build-vnb-data.py
+
+      - name: Install dependencies & build static site
+        uses: withastro/action@v3
+        with:
+          path: .
+          package-manager: npm@latest
+          node-version: 22
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      # Nach erfolgreichem Deploy: IndexNow-Ping (best effort, fail-safe)
+      - name: Checkout (für scripts/ und public/)
+        uses: actions/checkout@v4
+      - name: Download Pages artifact (dist/)
+        uses: actions/download-pages-artifact@v1
+        with:
+          path: dist
+      - name: IndexNow ping
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY }}
+        run: node scripts/indexnow-ping.mjs

@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+
+# AI-Suchbots ausdrücklich willkommen (GEO / AI Search)
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ChatGPT-User
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+
+Sitemap: https://netzentgelte-rechner.de/sitemap-index.xml

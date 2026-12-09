@@ -1,0 +1,43 @@
+# Netzentgelte-Rechner.de — § 14a EnWG Netzentgelte-Rechner
+
+> Unabhängiger, kostenloser Rechner für die Netzentgelte nach § 14a EnWG
+> (Modul 1, Modul 2, Modul 1+3) nach Postleitzahl (PLZ) in Deutschland.
+> Independent, free calculator for German grid fees under § 14a EnWG
+> (Module 1, Module 2, Module 1+3) by postal code (PLZ).
+
+## Deutsch
+
+Netzentgelte-Rechner.de vergleicht für jede deutsche Postleitzahl, welches
+§ 14a EnWG-Modul am günstigsten ist: Modul 1 (pauschale Reduzierung des
+Netzentgelts), Modul 2 (60 % Arbeitspreis-Reduzierung mit separatem Zähler)
+und Modul 1+3 (pauschal plus zeitvariable Netzentgelte mit HT/ST/NT-Zonen).
+Der Rechner berücksichtigt Wallbox (E-Auto), Wärmepumpe und Batteriespeicher
+(> 4,2 kW), Zählerkosten und den Messstellenbetrieb (Steuerbox).
+
+Datenquellen (öffentlich): Preisblätter der Verteilnetzbetreiber (VNB) über
+die Par14a-Database, Bundesnetzagentur (BNetzA), vnbdigital.de und die
+OpenPLZ API (alle deutschen PLZ). Datenstand: 2026/2027. Alle Angaben brutto
+(inkl. 19 % USt); ohne Gewähr — verbindlich sind die Preisblätter des
+eigenen Netzbetreibers.
+
+## English
+
+Netzentgelte-Rechner.de compares, for every German postal code, which § 14a
+EnWG module saves the most on grid fees: Module 1 (flat reduction), Module 2
+(60 % energy-price reduction with a separate meter) and Module 1+3 (flat plus
+time-variable grid tariffs with HT/ST/NT windows). The calculator covers EV
+wallboxes, heat pumps and battery storage (> 4.2 kW), meter costs and
+metering-point operation (control box).
+
+Data sources (public): VNB price sheets via the Par14a database,
+Bundesnetzagentur (BNetzA), vnbdigital.de and the OpenPLZ API (all German
+postal codes). Data as of: 2026/2027. All prices gross (incl. 19 % VAT);
+non-binding — the local grid operator's price sheet prevails.
+
+## URL-Struktur / URL structure
+
+- `https://netzentgelte-rechner.de/` — Startseite mit Rechner / homepage with calculator
+- `https://netzentgelte-rechner.de/plz/{plz}-{stadt}/` — PLZ-Seiten, z. B. `/plz/80331-muenchen/` / postal-code pages
+- `https://netzentgelte-rechner.de/netzbetreiber/{slug}/` — VNB-Seiten, z. B. `/netzbetreiber/swm-infrastruktur-gmbh-co-kg-7248/` / grid-operator pages
+- `https://netzentgelte-rechner.de/methodik` — Methodik & Datenquellen / methodology & data sources
+- `https://netzentgelte-rechner.de/impressum`, `/datenschutz` — rechtliche Seiten / legal pages (noindex)
