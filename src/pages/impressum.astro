@@ -1,16 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { LEGAL_CONTACT, b64, LEGAL_DECODE_SCRIPT } from '../lib/legal-data';
 
-// JEDNO mjesto za sve osobne podatke — popuniti prije objave.
-// Vrijednosti se kodiraju Base64 i nikad ne nalaze u sirovom HTML izvoru (zaštita od scrapera).
-const IMPRESSUM_DATA = {
-  name: 'Ivo Pavlesic',
-  street: 'Vukoder 50',
-  city: 'Karlovac',
-  email: 'kontakt@netzentgelte-rechner.de',
-};
+// Kontaktdaten kommen zentral aus src/lib/legal-data.ts (Base64-kodiert, nie im Klartext-HTML).
+const IMPRESSUM_DATA = LEGAL_CONTACT;
 
-const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
 const enc = {
   name: b64(IMPRESSUM_DATA.name),
   street: b64(IMPRESSUM_DATA.street),
@@ -32,6 +26,7 @@ const enc = {
     <!-- Osobni podaci: samo Base64 u data-* atributima; dekodiranje klijentseitig putem textContent -->
     <div
       id="impressum-contact"
+      data-legal-contact
       data-name={enc.name}
       data-street={enc.street}
       data-city={enc.city}
@@ -111,29 +106,5 @@ const enc = {
   </section>
 
   <!-- Dekodiranje Base64-kodiranih Kontaktdaten (klijentseitig, bez sirovog teksta u HTML izvoru) -->
-  <script is:inline>
-    (function () {
-      var el = document.getElementById('impressum-contact');
-      if (!el) return;
-      function dec(v) {
-        try { return decodeURIComponent(escape(atob(v))); } catch (e) { try { return atob(v); } catch (e2) { return ''; } }
-      }
-      var name = dec(el.dataset.name || '');
-      var street = dec(el.dataset.street || '');
-      var city = dec(el.dataset.city || '');
-      var email = dec(el.dataset.email || '');
-      el.querySelectorAll('[data-field="name"]').forEach(function (n) { n.textContent = name; });
-      el.querySelectorAll('[data-field="street"]').forEach(function (n) { n.textContent = street; });
-      el.querySelectorAll('[data-field="city"]').forEach(function (n) { n.textContent = city; });
-      var em = el.querySelector('[data-field="email"]');
-      if (em && email) {
-        var a = document.createElement('a');
-        a.href = 'mailto:' + email;
-        a.textContent = email;
-        a.className = 'font-semibold text-ink';
-        em.textContent = '';
-        em.appendChild(a);
-      }
-    })();
-  </script>
+  <script is:inline set:html={LEGAL_DECODE_SCRIPT} />
 </BaseLayout>

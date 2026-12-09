@@ -229,7 +229,7 @@ console.log('\n=== 3. SEO, canonical, JSON-LD, linkovi, robots ===');
   const impNoindex = impHtml.includes('noindex, nofollow');
   const impNotInSitemap = !sitemapLocs.has(SITE + '/impressum/');
   const impNoRaw = !impHtml.includes('[VORNAME NACHNAME]') && !impHtml.includes('[KONTAKT_EMAIL]') && !impHtml.includes('[STRASSE HAUSNUMMER]');
-  const impHasB64 = /id="impressum-contact" data-name="[A-Za-z0-9+/=]+"/.test(impHtml);
+  const impHasB64 = /id="impressum-contact"[^>]*data-name="[A-Za-z0-9+/=]+"/.test(impHtml);
   const impNoscript = impHtml.includes('Bitte aktivieren Sie JavaScript');
   const impOk = impNoindex && impNotInSitemap && impNoRaw && impHasB64 && impNoscript;
   log(impOk ? 'PASS' : 'FAIL', 'legal', `impressum: noindex,nofollow=${impNoindex}, izvan sitemapa=${impNotInSitemap}, bez sirovih placeholdera u HTML=${impNoRaw}, Base64 data-*=${impHasB64}, noscript=${impNoscript}`);
@@ -255,9 +255,12 @@ console.log('\n=== 4. Pravni okvir, Consent Mode v2, placeholderi ===');
   const bannerOk = index.includes('cookie-banner') && index.includes("localStorage.getItem('nz-consent')");
   log(bannerOk ? 'PASS' : 'FAIL', 'gdpr', `cookie banner + localStorage consent spreman za AdSense: ${bannerOk}`);
 
-  const imp = read(join(ROOT, 'src/pages/impressum.astro'));
+  const imp = read(join(ROOT, 'src/pages/impressum.astro')) + read(join(ROOT, 'src/lib/legal-data.ts'));
   const placeholders = [...imp.matchAll(/\[[A-ZÄÖÜ_ ]+\]/g)].map((m) => m[0]);
-  log('MANUAL TODO', 'legal', `placeholderi u IMPRESSUM_DATA (src/pages/impressum.astro) za ručni unos: ${[...new Set(placeholders)].join(', ') || '(nema — popunjeno)'}`);
+  log('MANUAL TODO', 'legal', `placeholderi u legal-data.ts / impressum.astro za ručni unos: ${[...new Set(placeholders)].join(', ') || '(nema — popunjeno)'}`);
+  const dsHtml = read(join(DIST, 'datenschutz/index.html'));
+  const dsOk = !dsHtml.includes('[VORNAME NACHNAME]') && !dsHtml.includes('[KONTAKT_EMAIL]') && dsHtml.includes('data-legal-contact') && dsHtml.includes('noindex, nofollow');
+  log(dsOk ? 'PASS' : 'FAIL', 'legal', `datenschutz: Art. 13 DSGVO Verantwortlicher prisutan (Base64, bez sirovog HTML-a), noindex: ${dsOk}`);
 }
 
 // =====================================================================

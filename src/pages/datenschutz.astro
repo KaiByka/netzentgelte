@@ -1,5 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { LEGAL_CONTACT, b64, LEGAL_DECODE_SCRIPT } from '../lib/legal-data';
+
+const enc = {
+  name: b64(LEGAL_CONTACT.name),
+  street: b64(LEGAL_CONTACT.street),
+  city: b64(LEGAL_CONTACT.city),
+  email: b64(LEGAL_CONTACT.email),
+};
 ---
 
 <BaseLayout
@@ -16,12 +24,25 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <p class="text-sm text-slate-700 leading-relaxed">
       Verantwortlich für die Datenverarbeitung auf dieser Website ist:
     </p>
-    <address class="not-italic text-sm text-slate-700 bg-white border border-slate-200 rounded-xl p-5 mt-3 space-y-1">
-      <p>[VORNAME NACHNAME]</p>
-      <p>[STRASSE HAUSNUMMER]</p>
-      <p>[PLZ ORT] — z. B. PLZ KARLOVAC, KROATIEN</p>
-      <p>E-Mail: <a href="mailto:[KONTAKT_EMAIL]" class="font-semibold text-ink">[KONTAKT_EMAIL]</a></p>
-    </address>
+    <div
+      data-legal-contact
+      data-name={enc.name}
+      data-street={enc.street}
+      data-city={enc.city}
+      data-email={enc.email}
+    >
+      <address class="not-italic text-sm text-slate-700 bg-white border border-slate-200 rounded-xl p-5 mt-3 space-y-1">
+        <p data-field="name"></p>
+        <p data-field="street"></p>
+        <p data-field="city"></p>
+        <p>E-Mail: <span data-field="email"></span></p>
+      </address>
+      <noscript>
+        <p class="text-sm text-slate-700 bg-white border border-slate-200 rounded-xl p-5 mt-2">
+          Bitte aktivieren Sie JavaScript, um die Kontaktdaten anzuzeigen.
+        </p>
+      </noscript>
+    </div>
 
     <h2 class="text-xl font-bold mt-8 mb-3">2. Grundsatz: statische Website ohne Tracking</h2>
     <p class="text-sm text-slate-700 leading-relaxed">
@@ -75,4 +96,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       Die Website wird ausschließlich über HTTPS (TLS) ausgeliefert.
     </p>
   </section>
+
+  <script is:inline set:html={LEGAL_DECODE_SCRIPT} />
 </BaseLayout>
