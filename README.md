@@ -76,5 +76,6 @@ Za svih ~8.200 PLZ: `MAX_PLZ_PAGES=10000 npm run build`.
 └── public/robots.txt             # sitemap je automatski (@astrojs/sitemap)
 ```
 
-Sva pravna tijela (Impressum/Datenschutz) sadrže placeholdere `[VORNAME NACHNAME]`,
-`[STRASSE HAUSNUMMER, PLZ KARLOVAC, KROATIEN]`, `[KONTAKT_EMAIL]` koje treba zamijeniti prije objave.
+Osobni podaci u Impressumu definirani su centralno u `IMPRESSUM_DATA` na vrhu
+`src/pages/impressum.astro` (već popunjeno stvarnim podacima) i u HTML izlaze samo
+Base64-kodirani (zaštita od scrapera); dekodiranje se događa klijentseitig putem `textContent`.
