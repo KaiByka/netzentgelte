@@ -37,9 +37,13 @@ jobs:
           node-version: 22
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        # upload-artifact@v4 s overwrite: true — izbjegava 409 Conflict kad artefakt
+        # "github-pages" već postoji u istom runu (npr. kod re-run-a).
+        uses: actions/upload-artifact@v4
         with:
+          name: github-pages
           path: dist
+          overwrite: true
 
   deploy:
     needs: build
