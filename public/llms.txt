@@ -37,7 +37,12 @@ non-binding — the local grid operator's price sheet prevails.
 ## URL-Struktur / URL structure
 
 - `https://netzentgelte-rechner.de/` — Startseite mit Rechner / homepage with calculator
+- `https://netzentgelte-rechner.de/plz/` — alle PLZ-Gebiete nach Bundesland / all postal-code areas by federal state
 - `https://netzentgelte-rechner.de/plz/{plz}-{stadt}/` — PLZ-Seiten, z. B. `/plz/80331-muenchen/` / postal-code pages
-- `https://netzentgelte-rechner.de/netzbetreiber/{slug}/` — VNB-Seiten, z. B. `/netzbetreiber/swm-infrastruktur-gmbh-co-kg-7248/` / grid-operator pages
-- `https://netzentgelte-rechner.de/methodik` — Methodik & Datenquellen / methodology & data sources
-- `https://netzentgelte-rechner.de/impressum`, `/datenschutz` — rechtliche Seiten / legal pages (noindex)
+- `https://netzentgelte-rechner.de/netzbetreiber/` — Verzeichnis aller Netzbetreiber / directory of all grid operators
+- `https://netzentgelte-rechner.de/netzbetreiber/{slug}/` — VNB-Seiten mit Preisblatt & Rechner, z. B. `/netzbetreiber/swm-infrastruktur-gmbh-co-kg-7248/` / grid-operator pages
+- `https://netzentgelte-rechner.de/modul-1-vs-modul-2-vs-modul-3/` — Ratgeber: Modul-Vergleich mit Break-even / guide: module comparison with break-even
+- `https://netzentgelte-rechner.de/zeitvariable-netzentgelte-modul-3/` — Ratgeber: zeitvariable Netzentgelte HT/ST/NT / guide: time-variable grid tariffs
+- `https://netzentgelte-rechner.de/wallbox-waermepumpe-14a-enwg/` — Ratgeber: Wallbox, Wärmepumpe & Speicher / guide: wallbox, heat pump & storage
+- `https://netzentgelte-rechner.de/methodik/` — Methodik & Datenquellen / methodology & data sources
+- `https://netzentgelte-rechner.de/impressum/`, `/datenschutz/` — rechtliche Seiten / legal pages (noindex)

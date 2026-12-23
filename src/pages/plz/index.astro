@@ -1,0 +1,130 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { plzBySlug, vnbByKey, topPlzSlugs, maxPlzPages, statsData } from '../../lib/data';
+import type { PlzEntry } from '../../lib/types';
+
+// Alle PLZ-Seiten, die tatsächlich gebaut werden (MAX_PLZ_PAGES)
+const entries = topPlzSlugs
+  .slice(0, maxPlzPages())
+  .map((s) => plzBySlug.get(s))
+  .filter((e): e is PlzEntry => !!e);
+
+// Gruppieren nach Bundesland
+const byState = new Map<string, PlzEntry[]>();
+for (const e of entries) {
+  const key = e.federalState || 'Unbekannt';
+  if (!byState.has(key)) byState.set(key, []);
+  byState.get(key)!.push(e);
+}
+for (const arr of byState.values()) arr.sort((a, b) => a.plz.localeCompare(b.plz));
+const states = [...byState.keys()].sort((a, b) => a.localeCompare(b, 'de-DE'));
+
+const vnbNameOf = (e: PlzEntry) => (e.primary_vnb_bdew ? vnbByKey.get(e.primary_vnb_bdew)?.name ?? null : null);
+
+const title = `Alle ${entries.length} PLZ-Gebiete: § 14a Netzentgelte nach Postleitzahl`;
+const description = `Alle ${entries.length} PLZ-Gebiete mit Netzbetreiber und § 14a EnWG-Netzentgelten (Modul 1, 2, 3) im Überblick — gruppiert nach Bundesland. Geben Sie auf der Startseite Ihre PLZ ein. Datenstand ${statsData.data_stand}.`;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Startseite', item: 'https://netzentgelte-rechner.de/' },
+      { '@type': 'ListItem', position: 2, name: 'Städte & PLZ', item: 'https://netzentgelte-rechner.de/plz/' },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/plz/',
+  },
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/plz/" jsonLd={jsonLd}>
+  <section class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 pt-10 pb-8">
+      <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
+        Städte &amp; PLZ: Netzentgelte nach Postleitzahl
+      </h1>
+      <p class="mt-3 text-slate-600 max-w-3xl text-sm sm:text-base">
+        {entries.length.toLocaleString('de-DE')} PLZ-Gebiete in Deutschland — gruppiert nach Bundesland,
+        jeweils mit dem zuständigen Netzbetreiber und den § 14a EnWG-Tarifen. Datenstand:
+        {statsData.data_stand}. Berechnen Sie direkt kostenlos auf der
+        <a href="/" class="font-semibold text-accent-dark">Startseite</a> oder sehen Sie alle
+        <a href="/netzbetreiber/" class="font-semibold text-accent-dark">Netzbetreiber im Vergleich</a>.
+      </p>
+      <div class="mt-5 flex flex-wrap items-center gap-2 text-sm">
+        <input
+          id="plz-filter"
+          type="search"
+          placeholder="PLZ oder Ort filtern (z. B. „80331“ oder „München“) …"
+          autocomplete="off"
+          class="w-full sm:w-80 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm min-h-[44px] focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
+        />
+      </div>
+      <nav class="flex flex-wrap gap-1.5 mt-3" aria-label="Bundesländer">
+        {states.map((s) => (
+          <a
+            href={`#${s.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+            class="px-2.5 py-1 rounded-md bg-slate-100 text-xs font-semibold hover:bg-accent hover:text-white"
+          >{s}</a>
+        ))}
+      </nav>
+    </div>
+  </section>
+
+  <section class="max-w-6xl mx-auto px-4 py-8">
+    {states.map((s) => (
+      <div data-group={s} id={s.toLowerCase().replace(/[^a-z0-9]+/g, '-')} class="mb-8">
+        <h2 class="text-xl font-extrabold mb-3 border-b border-slate-200 pb-1">{s}</h2>
+        <ul class="plz-list grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 text-sm">
+          {byState.get(s)!.map((e) => {
+            const vnbName = vnbNameOf(e);
+            return (
+              <li data-name={`${e.plz} ${e.city} ${vnbName ?? ''}`.toLowerCase()}>
+                <a
+                  href={`/plz/${e.slug}/`}
+                  class="block bg-white border border-slate-200 rounded-lg px-3 py-2.5 hover:border-accent"
+                >
+                  <span class="font-semibold">{e.plz} {e.city}</span>
+                  {vnbName && <span class="block text-xs text-slate-400 truncate">{vnbName}</span>}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+    <p class="text-sm text-slate-500">
+      Insgesamt {statsData.plz_count.toLocaleString('de-DE')} PLZ-Gebiete in Deutschland abgedeckt.
+      Alle Angaben brutto (inkl. 19 % USt), Datenstand {statsData.data_stand}, ohne Gewähr —
+      verbindlich ist das Preisblatt Ihres Netzbetreibers (siehe
+      <a href="/methodik/" class="font-semibold text-ink">Methodik</a>).
+    </p>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var input = document.getElementById('plz-filter');
+      if (!input) return;
+      var items = Array.prototype.slice.call(document.querySelectorAll('.plz-list li'));
+      var groups = Array.prototype.slice.call(document.querySelectorAll('[data-group]'));
+      input.addEventListener('input', function () {
+        var q = input.value.trim().toLowerCase();
+        items.forEach(function (li) {
+          var name = li.getAttribute('data-name') || '';
+          li.style.display = !q || name.indexOf(q) !== -1 ? '' : 'none';
+        });
+        groups.forEach(function (g) {
+          var visible = Array.prototype.some.call(g.querySelectorAll('li'), function (li) {
+            return li.style.display !== 'none';
+          });
+          g.style.display = visible ? '' : 'none';
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

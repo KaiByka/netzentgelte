@@ -14,7 +14,7 @@ const {
   title,
   description,
   canonical = Astro.url.pathname,
-  ogImage = '/og-image.svg',
+  ogImage = '/og-image.png',
   jsonLd,
   noindex = false,
 } = Astro.props;
@@ -41,6 +41,8 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={`${site}${ogImage}`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="de_DE" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -87,10 +89,10 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         </a>
         <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
           <a href="/" class="hover:text-ink">Rechner</a>
-          <a href="/#staedte" class="hover:text-ink">Städte &amp; PLZ</a>
-          <a href="/#netzbetreiber" class="hover:text-ink">Netzbetreiber</a>
-          <a href="/methodik" class="hover:text-ink">Methodik</a>
-          <a href="/impressum" class="hover:text-ink">Impressum</a>
+          <a href="/plz/" class="hover:text-ink">Städte &amp; PLZ</a>
+          <a href="/netzbetreiber/" class="hover:text-ink">Netzbetreiber</a>
+          <a href="/methodik/" class="hover:text-ink">Methodik</a>
+          <a href="/impressum/" class="hover:text-ink">Impressum</a>
         </nav>
       </div>
     </header>
@@ -112,16 +114,19 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           <p class="font-bold text-white mb-2">Rechner</p>
           <ul class="space-y-1">
             <li><a href="/" class="hover:text-white">§ 14a Rechner (Startseite)</a></li>
-            <li><a href="/#staedte" class="hover:text-white">Top-Städte &amp; PLZ</a></li>
-            <li><a href="/#netzbetreiber" class="hover:text-white">Top-Netzbetreiber</a></li>
-            <li><a href="/methodik" class="hover:text-white">Methodik &amp; Datenquellen</a></li>
+            <li><a href="/plz/" class="hover:text-white">Städte &amp; PLZ (alle Gebiete)</a></li>
+            <li><a href="/netzbetreiber/" class="hover:text-white">Alle Netzbetreiber (VNB)</a></li>
+            <li><a href="/methodik/" class="hover:text-white">Methodik &amp; Datenquellen</a></li>
           </ul>
         </div>
         <div>
-          <p class="font-bold text-white mb-2">Rechtliches</p>
+          <p class="font-bold text-white mb-2">Ratgeber &amp; Rechtliches</p>
           <ul class="space-y-1">
-            <li><a href="/impressum" class="hover:text-white">Impressum (§ 5 DDG)</a></li>
-            <li><a href="/datenschutz" class="hover:text-white">Datenschutzerklärung</a></li>
+            <li><a href="/modul-1-vs-modul-2-vs-modul-3/" class="hover:text-white">Modul 1 vs. 2 vs. 3</a></li>
+            <li><a href="/zeitvariable-netzentgelte-modul-3/" class="hover:text-white">Zeitvariable Netzentgelte (Modul 3)</a></li>
+            <li><a href="/wallbox-waermepumpe-14a-enwg/" class="hover:text-white">Wallbox &amp; Wärmepumpe (§ 14a)</a></li>
+            <li><a href="/impressum/" class="hover:text-white">Impressum (§ 5 DDG)</a></li>
+            <li><a href="/datenschutz/" class="hover:text-white">Datenschutzerklärung</a></li>
           </ul>
         </div>
       </div>
@@ -143,7 +148,7 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         <p class="text-slate-600 flex-1">
           Wir verwenden Cookies, um unsere Website optimal zu gestalten und — nach Ihrer Zustimmung —
           Werbeanzeigen (z.&nbsp;B. Google AdSense) auszuspielen. Details finden Sie in der
-          <a href="/datenschutz" class="font-semibold text-ink">Datenschutzerklärung</a>.
+          <a href="/datenschutz/" class="font-semibold text-ink">Datenschutzerklärung</a>.
         </p>
         <div class="flex gap-2 shrink-0">
           <button

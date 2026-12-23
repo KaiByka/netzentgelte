@@ -14,8 +14,9 @@ Quellen (alle öffentlich, mit lokalem Cache in scripts/.cache/):
 Ausgabe:
   src/data/plz-map.json       — PLZ, Stadt, Kreis, Bundesland, VNB-Zuordnung
   src/data/vnb-tariffs.json   — §14a-Tarife je Netzbetreiber (brutto, 19 % USt)
-  src/data/top-plz-slugs.json— Slugs der bevölkerungsreichsten PLZ (für SEO-Seiten)
+  src/data/top-plz-slugs.json— Slugs der bevölkerungsreichsten PLZ (für SEO-Seiten, Round-Robin nach Stadtrang)
   src/data/stats.json         — Kennzahlen (u. a. Bundesdurchschnitt)
+  src/data/plz-{0..9}.json     — PLZ-Shards nach erster Ziffer (clientseitiges Lazy-Laden)
   Kopien davon unter public/data/ für den clientseitigen Fetch zur Laufzeit.
 
 Aufruf:
@@ -371,6 +372,31 @@ def norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
 
 
+def _clean_city_name(c: str) -> str:
+    """Entfernt versehentliche 'Bundesland: '-Präfixe (z. B. 'Sachsen: Dresden') und trimmt."""
+    return re.sub(r"^[A-Za-zÄÖÜäöüß.\- ]+:\s*", "", c).strip()
+
+
+def _dedupe_top_cities(raw: list[str]) -> list[str]:
+    """Dedupliziert TOP_CITIES über norm() — das ERSTE Vorkommen gewinnt (Reihenfolge = Rang)."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for c in raw:
+        c = _clean_city_name(c)
+        if not c:
+            continue
+        key = norm(c)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(c)
+    return out
+
+
+# TOP_CITIES bereinigen: Duplikate und 'Bundesland: '-Präfixe entfernen (vor der ersten Verwendung)
+TOP_CITIES = _dedupe_top_cities(TOP_CITIES)
+
+
 def cache_path(name: str) -> Path:
     CACHE.mkdir(parents=True, exist_ok=True)
     return CACHE / name
@@ -676,14 +702,27 @@ def main() -> int:
     tariffs, vnb_index = build_tariffs()
     plz_entries = map_plz_to_vnb(plz_entries, vnb_index)
 
-    # Top-PLZ nach Stadt-Rang (für SEO-Seiten; Astro schneidet via MAX_PLZ_PAGES zu)
+    # Top-PLZ nach Stadt-Rang (für SEO-Seiten; Astro schneidet via MAX_PLZ_PAGES zu).
+    # WICHTIG: Round-Robin nach Stadtrang — erst die 1. (niedrigste) PLZ jeder Top-Stadt,
+    # dann die 2. usw. So decken MAX_PLZ_PAGES=500 über 200+ Städte ab statt nur 7.
     top_set = {norm(c) for c in TOP_CITIES}
-    rank = {norm(c): i for i, c in enumerate(TOP_CITIES)}
-    top_slugs = [
-        e["slug"]
-        for e in sorted(plz_entries, key=lambda x: rank.get(norm(x["city"]), 10**9))
-        if norm(e["city"]) in top_set
-    ]
+    rank: dict[str, int] = {}
+    for i, c in enumerate(TOP_CITIES):
+        rank.setdefault(norm(c), i)  # erstes Vorkommen gewinnt, nie überschreiben
+    slugs_by_city: dict[str, list[str]] = defaultdict(list)
+    for e in plz_entries:
+        nc = norm(e["city"])
+        if nc in top_set:
+            slugs_by_city[nc].append(e["slug"])
+    for nc in slugs_by_city:
+        slugs_by_city[nc].sort()
+    cities_by_rank = sorted(slugs_by_city, key=lambda nc: rank.get(nc, 10**9))
+    top_slugs: list[str] = []
+    max_len = max((len(v) for v in slugs_by_city.values()), default=0)
+    for round_i in range(max_len):
+        for nc in cities_by_rank:
+            if round_i < len(slugs_by_city[nc]):
+                top_slugs.append(slugs_by_city[nc][round_i])
     if args.sample:
         top_slugs = [e["slug"] for e in plz_entries][:50]
 
@@ -713,6 +752,19 @@ def main() -> int:
         (SRC_DATA / name).write_text(text, encoding="utf-8")
         (PUBLIC_DATA / name).write_text(text, encoding="utf-8")
         print(f"[write] {name} ({len(text)/1024:.0f} KB)")
+
+    # PLZ-Shards nach erster Ziffer (plz-0.json … plz-9.json): Der Client lädt beim
+    # Eintippen einer Ziffer nur den passenden Shard (~1/10 der Daten) statt der
+    # vollen 1,9 MB plz-map.json. Mirror wie alle generierten Daten in src/ + public/.
+    shards: dict[str, list[dict]] = defaultdict(list)
+    for e in plz_entries:
+        if e.get("plz"):
+            shards[e["plz"][0]].append(e)
+    for digit in sorted(shards):
+        text = json.dumps(shards[digit], ensure_ascii=False, separators=(",", ":"))
+        (SRC_DATA / f"plz-{digit}.json").write_text(text, encoding="utf-8")
+        (PUBLIC_DATA / f"plz-{digit}.json").write_text(text, encoding="utf-8")
+        print(f"[write] plz-{digit}.json ({len(text)/1024:.0f} KB, {len(shards[digit])} PLZ)")
 
     print("Fertig. data_stand =", DATA_STAND)
     return 0

@@ -4,9 +4,10 @@ import AdSlot from './AdSlot.astro';
 interface Props {
   presetPlz?: string; // z. B. "80331"
   presetLabel?: string; // z. B. "80331 München"
+  presetVnbKey?: string; // z. B. BDEW-Code — VNB-Seite: Rechner startet mit diesem VNB
 }
 
-const { presetPlz = '', presetLabel = '' } = Astro.props;
+const { presetPlz = '', presetLabel = '', presetVnbKey = '' } = Astro.props;
 ---
 
 <section
@@ -14,6 +15,7 @@ const { presetPlz = '', presetLabel = '' } = Astro.props;
   class="calculator bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-8"
   data-plz={presetPlz}
   data-plz-label={presetLabel}
+  data-vnb-key={presetVnbKey}
 >
   <h2 class="text-xl sm:text-2xl font-extrabold mb-1">§ 14a EnWG Rechner</h2>
   <p class="text-sm text-slate-500 mb-6">

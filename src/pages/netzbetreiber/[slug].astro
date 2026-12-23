@@ -1,8 +1,10 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Calculator from '../../components/Calculator.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import { vnbBySlug, plzEntries, vnbKeyOf, statsData, builtPlzSlugs } from '../../lib/data';
-import type { VnbTariff } from '../../lib/types';
+import { computeSavings, DEFAULTS, eur, eur0 } from '../../lib/calculator';
+import type { CalculatorInputs, VnbTariff } from '../../lib/types';
 
 export function getStaticPaths() {
   return [...vnbBySlug.keys()].map((slug) => ({ params: { slug } }));
@@ -12,14 +14,81 @@ const { slug } = Astro.params;
 const vnb = vnbBySlug.get(slug) as VnbTariff | undefined;
 if (!vnb) return Astro.redirect('/');
 
-// Abgedeckte PLZ (erste 60, Top-PLZ zuerst)
+// Abgedeckte gebaute PLZ-Seiten (Top-PLZ zuerst)
 const covered = plzEntries
   .filter((e) => (e.primary_vnb_bdew === vnbKeyOf(vnb) || e.secondary_vnb_bdew === vnbKeyOf(vnb)) && builtPlzSlugs.has(e.slug))
   .sort((a, b) => a.plz.localeCompare(b.plz))
   .slice(0, 60);
 
-const title = `${vnb.name} — § 14a EnWG Netzentgelte 2026/2027 (Modul 1, 2, 3)`;
-const description = `Alle § 14a EnWG-Tarife von ${vnb.name}: Modul-1-Pauschale ${vnb.modul1_eur_brutto.toLocaleString('de-DE', { maximumFractionDigits: 2 })} €/Jahr, Arbeitspreis ${vnb.arbeitspreis_ct_brutto.toLocaleString('de-DE', { maximumFractionDigits: 2 })} ct/kWh${vnb.m3 ? `, zeitvariable Tarife NT ${vnb.m3.nt_ct.toLocaleString('de-DE', { maximumFractionDigits: 2 })} / ST ${vnb.m3.st_ct.toLocaleString('de-DE', { maximumFractionDigits: 2 })} / HT ${vnb.m3.ht_ct.toLocaleString('de-DE', { maximumFractionDigits: 2 })} ct/kWh` : ''}. Datenstand ${statsData.data_stand}.`;
+// Alle dem VNB zugeordneten PLZ (für Pills, wenn keine gebauten PLZ-Seiten existieren)
+const mappedPlz = plzEntries.filter(
+  (e) => e.primary_vnb_bdew === vnbKeyOf(vnb) || e.secondary_vnb_bdew === vnbKeyOf(vnb),
+);
+const pills = mappedPlz.slice(0, 12);
+
+const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Legalform-Suffix kürzen (nur für <title>, der <h1> behält den vollen Namen) */
+function shortVnbName(name: string): string {
+  let s = name;
+  let prev = '';
+  while (prev !== s) {
+    prev = s;
+    s = s.replace(/\s*(&\s*Co\.?|Co\.?|GmbH|AG|mbH|e\.?V\.?|eG|KG|SE)\s*\.?$/i, '').trim();
+  }
+  return s || name;
+}
+const shortName = shortVnbName(vnb.name);
+
+// Kompakter <title> (≤ 65 Zeichen) mit „Preisblatt 2026“ + „§ 14a Netzentgelte“
+let title = `${shortName}: Preisblatt 2026 & § 14a Netzentgelte`;
+if (title.length > 65) title = `${shortName}: § 14a Netzentgelte 2026`;
+if (title.length > 65) title = `${shortName}: § 14a Netzentgelte`;
+if (title.length > 65) {
+  const suffix = ': § 14a Netzentgelte';
+  title = `${shortName.slice(0, 65 - suffix.length).trimEnd()}${suffix}`;
+}
+
+const description = `Preisblatt 2026 von ${shortName}: Modul 1 ${fmt2(vnb.modul1_eur_brutto)} €/Jahr, Arbeitspreis ${fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh, Modul 2 mit −60 % Arbeitspreis${vnb.m3 && !vnb.m3.is_fallback ? `, Modul 3 NT ${fmt2(vnb.m3.nt_ct)} / ST ${fmt2(vnb.m3.st_ct)} / HT ${fmt2(vnb.m3.ht_ct)} ct/kWh` : ''}. § 14a EnWG — Datenstand ${statsData.data_stand}.`;
+
+// SSR-Beispielrechnung (Wallbox 12.000 km = 2.160 kWh + Wärmepumpe 4.500 kWh = 6.660 kWh/Jahr)
+const exampleInputs: CalculatorInputs = {
+  plz: null,
+  vnbKey: vnbKeyOf(vnb),
+  devices: { wallbox: true, wallbox_km: 12000, waermepumpe: true, waermepumpe_kwh: 4500, speicher: false },
+  strompreis_ct: DEFAULTS.strompreis_ct,
+  separaterZaehler: false,
+  einbaukosten_z2: DEFAULTS.einbaukosten_z2,
+  msb_z2: DEFAULTS.msb_z2,
+  grundpreis_z2: DEFAULTS.grundpreis_z2,
+  msb_steuerbox: DEFAULTS.msb_steuerbox,
+  nt_anteil_prozent: null,
+};
+const example = computeSavings(exampleInputs, vnb);
+const exampleRows = [example.modul1, example.modul2, example.modul13];
+
+const faq = [
+  {
+    q: `Wie hoch ist die § 14a-Pauschale (Modul 1) bei ${vnb.name} 2026/2027?`,
+    a: `Bei ${vnb.name} beträgt die pauschale Netzentgelt-Reduzierung (Modul 1) ${fmt2(vnb.modul1_eur_brutto)} € brutto pro Jahr (Datenstand ${statsData.data_stand})${vnb.is_estimated ? ' — Richtwert (Bundesdurchschnitt), da kein aktuelles Preisblatt vorliegt' : ''}. Hinzu kommen ca. ${DEFAULTS.msb_steuerbox} €/Jahr für die Steuerbox (Messstellenbetrieb).`,
+  },
+  {
+    q: `Wo finde ich das offizielle Preisblatt von ${vnb.name}?`,
+    a: vnb.preisblatt_url
+      ? `Das offizielle Preisblatt 2026 von ${vnb.name} finden Sie als PDF direkt auf der Website des Netzbetreibers (Link „Offizielles Preisblatt“ auf dieser Seite)${vnb.homepage ? ` unter ${vnb.homepage}` : ''}. Verbindlich ist ausschließlich dieses Preisblatt.`
+      : `Das offizielle Preisblatt finden Sie auf der Website von ${vnb.name}${vnb.homepage ? ` (${vnb.homepage})` : ''} im Bereich Downloads/Preisblätter. Verbindlich ist ausschließlich das dort veröffentlichte Preisblatt.`,
+  },
+  {
+    q: `Lohnt sich Modul 2 (60 % Rabatt) bei ${vnb.name}?`,
+    a: `Modul 2 reduziert den Arbeitspreis um 60 % — bei ${vnb.name} von ${fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh auf effektiv ${fmt2(vnb.arbeitspreis_ct_brutto * 0.4)} ct/kWh (brutto). Ohne vorhandenen zweiten Zähler fallen einmalig ca. ${DEFAULTS.einbaukosten_z2} € Einbau sowie ${DEFAULTS.msb_z2 + DEFAULTS.grundpreis_z2} €/Jahr laufende Kosten an. Ab ca. ${(vnb.arbeitspreis_ct_brutto > 0 ? ((DEFAULTS.msb_z2 + DEFAULTS.grundpreis_z2) * 100) / (vnb.arbeitspreis_ct_brutto * 0.6) : 0).toLocaleString('de-DE', { maximumFractionDigits: 0 })} kWh/Jahr SvE-Verbrauch lohnt sich Modul 2 — die Beispielrechnung auf dieser Seite zeigt die exakten Zahlen.`,
+  },
+  {
+    q: `Welche zeitvariablen Tarife / Zeitfenster (Modul 3) bietet ${vnb.name}?`,
+    a: vnb.m3 && !vnb.m3.is_fallback
+      ? `Für Modul 1+3 gelten bei ${vnb.name}: NT ${fmt2(vnb.m3.nt_ct)} ct/kWh, ST ${fmt2(vnb.m3.st_ct)} ct/kWh, HT ${fmt2(vnb.m3.ht_ct)} ct/kWh (brutto). Die konkreten Zeitfenster je Quartal sind in der Tabelle auf dieser Seite aufgeführt. Voraussetzung ist ein intelligentes Messsystem (iMSys).`
+      : `${vnb.name} veröffentlicht derzeit keine eigenen zeitvariablen Tarife (Modul 3) — der Rechner setzt dann typische Richtfaktoren an (NT = 40 %, ST = 100 %, HT = 160 % des Arbeitspreises).`,
+  },
+];
 
 const jsonLd = [
   {
@@ -31,7 +100,7 @@ const jsonLd = [
         '@type': 'ListItem',
         position: 2,
         name: 'Netzbetreiber',
-        item: 'https://netzentgelte-rechner.de/#netzbetreiber',
+        item: 'https://netzentgelte-rechner.de/netzbetreiber/',
       },
       {
         '@type': 'ListItem',
@@ -48,10 +117,23 @@ const jsonLd = [
     url: vnb.homepage ?? undefined,
     description,
   },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
 ];
+
+// Inline-Preset (~1 KB): Rechner rendert Ergebnisse sofort ohne Netzwerk-Request
+const presetJson = JSON.stringify({ vnb, entry: null });
 ---
 
-<BaseLayout title={`${title} | Netzentgelte-Rechner.de`} description={description} canonical={`/netzbetreiber/${slug}`} jsonLd={jsonLd}>
+<BaseLayout title={title} description={description} canonical={`/netzbetreiber/${slug}/`} jsonLd={jsonLd}>
+  <script type="application/json" id="calc-preset-data" set:html={presetJson} />
   <section class="bg-white border-b border-slate-200">
     <div class="max-w-6xl mx-auto px-4 pt-10 pb-8">
       <p class="text-xs font-semibold text-slate-400 mb-2">Verteilnetzbetreiber (VNB)</p>
@@ -84,23 +166,23 @@ const jsonLd = [
           <tr>
             <td class="p-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100">Modul 1</span></td>
             <td class="p-3">Pauschale Netzentgelt-Reduzierung pro Jahr</td>
-            <td class="p-3 text-right font-semibold">{vnb.modul1_eur_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €/Jahr</td>
+            <td class="p-3 text-right font-semibold">{fmt2(vnb.modul1_eur_brutto)} €/Jahr</td>
           </tr>
           <tr>
             <td class="p-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100">Modul 2</span></td>
-            <td class="p-3">Arbeitspreis bei separatem Zählpunkt (40 % des regulären Arbeitspreises)</td>
-            <td class="p-3 text-right font-semibold">{(vnb.arbeitspreis_ct_brutto * 0.4).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh (statt {vnb.arbeitspreis_ct_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh)</td>
+            <td class="p-3">Arbeitspreis bei separatem Zählpunkt (−60 %, also 40 % des regulären Arbeitspreises)</td>
+            <td class="p-3 text-right font-semibold">{fmt2(vnb.arbeitspreis_ct_brutto * 0.4)} ct/kWh (statt {fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh)</td>
           </tr>
           <tr>
             <td class="p-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100">Referenz</span></td>
             <td class="p-3">Regulärer Arbeitspreis Netzentgelt (Niederspannung)</td>
-            <td class="p-3 text-right font-semibold">{vnb.arbeitspreis_ct_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh</td>
+            <td class="p-3 text-right font-semibold">{fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh</td>
           </tr>
           {vnb.grundpreis_eur_brutto != null && (
             <tr>
               <td class="p-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100">Referenz</span></td>
               <td class="p-3">Grundpreis Netzentgelt</td>
-              <td class="p-3 text-right font-semibold">{vnb.grundpreis_eur_brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €/Jahr</td>
+              <td class="p-3 text-right font-semibold">{fmt2(vnb.grundpreis_eur_brutto)} €/Jahr</td>
             </tr>
           )}
           {vnb.m3 && !vnb.m3.is_fallback && (
@@ -108,17 +190,17 @@ const jsonLd = [
               <tr>
                 <td class="p-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Modul 3 · NT</span></td>
                 <td class="p-3">Niedertarif (zeitvariable Netzentgelte)</td>
-                <td class="p-3 text-right font-semibold">{vnb.m3.nt_ct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh</td>
+                <td class="p-3 text-right font-semibold">{fmt2(vnb.m3.nt_ct)} ct/kWh</td>
               </tr>
               <tr>
                 <td class="p-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100">Modul 3 · ST</span></td>
                 <td class="p-3">Standardtarif</td>
-                <td class="p-3 text-right font-semibold">{vnb.m3.st_ct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh</td>
+                <td class="p-3 text-right font-semibold">{fmt2(vnb.m3.st_ct)} ct/kWh</td>
               </tr>
               <tr>
                 <td class="p-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Modul 3 · HT</span></td>
                 <td class="p-3">Hochtarif</td>
-                <td class="p-3 text-right font-semibold">{vnb.m3.ht_ct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct/kWh</td>
+                <td class="p-3 text-right font-semibold">{fmt2(vnb.m3.ht_ct)} ct/kWh</td>
               </tr>
             </>
           )}
@@ -138,9 +220,55 @@ const jsonLd = [
       )}
     </div>
     <p class="text-xs text-slate-400 mt-2">
-      Bundesdurchschnitt zum Vergleich: Modul 1 {statsData.bundesdurchschnitt_modul1_eur_brutto.toLocaleString('de-DE', { maximumFractionDigits: 2 })} €/Jahr ·
-      Arbeitspreis {statsData.bundesdurchschnitt_arbeitspreis_ct_brutto.toLocaleString('de-DE', { maximumFractionDigits: 2 })} ct/kWh.
+      Bundesdurchschnitt zum Vergleich: Modul 1 {fmt2(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr ·
+      Arbeitspreis {fmt2(statsData.bundesdurchschnitt_arbeitspreis_ct_brutto)} ct/kWh.
     </p>
+  </section>
+
+  <!-- Rechner mit vorausgewähltem Netzbetreiber: Ergebnisse sofort, ohne PLZ-Eingabe -->
+  <section class="max-w-6xl mx-auto px-4 py-8">
+    <Calculator presetVnbKey={vnbKeyOf(vnb)} />
+  </section>
+
+  <!-- Statische Beispielrechnung (SEO / AI Overviews) -->
+  <section class="max-w-6xl mx-auto px-4 py-8">
+    <h2 class="text-xl font-extrabold mb-4">Beispielrechnung für {vnb.name}</h2>
+    <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+      <p class="text-sm text-slate-600 mb-4">
+        Annahme: Wallbox mit 12.000 km/Jahr (2.160 kWh) + Wärmepumpe mit 4.500 kWh/Jahr =
+        <strong>{example.kWhGesamt.toLocaleString('de-DE')} kWh/Jahr</strong> steuerbarer Verbrauch,
+        gemeinsamer Zähler, Standard-Zählerkosten. Ersparnis gegenüber „Ohne § 14a“ (brutto):
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+              <th class="p-3 font-bold">Modul</th>
+              <th class="p-3 font-bold text-right">1 Jahr</th>
+              <th class="p-3 font-bold text-right">10 Jahre</th>
+              <th class="p-3 font-bold">Zähleraufwand</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {exampleRows.map((m) => (
+              <tr class={m.isWinner ? 'bg-emerald-50 font-semibold' : ''}>
+                <td class="p-3">
+                  {m.label}
+                  {m.isWinner && <span class="ml-1 text-xs font-bold text-emerald-700">★ Empfehlung</span>}
+                </td>
+                <td class={`p-3 text-right whitespace-nowrap ${m.y1 > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>{m.y1 > 0 ? eur(m.y1) : '0 €'}</td>
+                <td class={`p-3 text-right whitespace-nowrap ${m.y10 > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>{m.y10 > 0 ? eur(m.y10) : '0 €'}</td>
+                <td class="p-3 text-xs text-slate-500">{m.zaehleraufwand}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-xs text-slate-400 mt-3">
+        Modellrechnung, alle Angaben brutto, Datenstand {example.dataStand}, ohne Gewähr —
+        verbindlich ist das Preisblatt von {vnb.name}. Eigene Werte oben im Rechner eingeben.
+      </p>
+    </div>
   </section>
 
   {vnb.m3 && vnb.m3.zeitfenster.length > 0 && (
@@ -175,15 +303,57 @@ const jsonLd = [
 
   <section class="max-w-6xl mx-auto px-4 py-8">
     <h2 class="text-xl font-extrabold mb-4">Größte PLZ-Gebiete im Netzgebiet</h2>
-    <ul class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-sm">
-      {covered.map((e) => (
-        <li>
-          <a href={`/plz/${e.slug}`} class="block bg-white border border-slate-200 rounded-lg px-3 py-2 hover:border-accent">
-            <span class="font-semibold">{e.plz}</span> {e.city}
-          </a>
-        </li>
+    {covered.length > 0 ? (
+      <ul class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-sm">
+        {covered.map((e) => (
+          <li>
+            <a href={`/plz/${e.slug}/`} class="block bg-white border border-slate-200 rounded-lg px-3 py-2 hover:border-accent">
+              <span class="font-semibold">{e.plz}</span> {e.city}
+            </a>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div>
+        {pills.length > 0 && (
+          <ul class="flex flex-wrap gap-2 text-sm">
+            {pills.map((e) => (
+              <li>
+                <span class="inline-block px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600">
+                  {e.plz} {e.city}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p class="text-sm text-slate-600 mt-4">
+          Berechnen Sie jetzt, welches § 14a-Modul für Ihren Anschluss bei {vnb.name} am günstigsten ist:
+          <a href="#rechner" class="font-bold text-accent-dark">Direkt im Rechner oben ausprobieren ↑</a>
+        </p>
+      </div>
+    )}
+    <p class="text-sm text-slate-500 mt-4">
+      Alle PLZ-Gebiete im Überblick: <a href="/plz/" class="font-semibold text-ink">Städte &amp; PLZ</a> ·
+      alle Netzbetreiber: <a href="/netzbetreiber/" class="font-semibold text-ink">Netzbetreiber-Verzeichnis</a>.
+    </p>
+  </section>
+
+  <section class="max-w-4xl mx-auto px-4 py-8">
+    <h2 class="text-xl font-extrabold mb-4">FAQ zu {vnb.name}</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
       ))}
-    </ul>
+    </div>
+    <p class="text-sm text-slate-500 mt-6">
+      Weiterführende Ratgeber: <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-ink">Modul 1 vs. 2 vs. 3</a> ·
+      <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-ink">Zeitvariable Netzentgelte (Modul 3)</a> ·
+      <a href="/wallbox-waermepumpe-14a-enwg/" class="font-semibold text-ink">Wallbox &amp; Wärmepumpe</a> ·
+      <a href="/" class="font-semibold text-ink">Rechner auf der Startseite</a>.
+    </p>
   </section>
 
   <div class="max-w-6xl mx-auto px-4 pb-8">

@@ -243,11 +243,11 @@ console.log('\n=== 4. Pravni okvir, Consent Mode v2, placeholderi ===');
   let footerMiss = 0;
   for (const f of htmlFiles) {
     const html = read(f);
-    for (const p of ['/impressum', '/datenschutz', '/methodik']) {
+    for (const p of ['/impressum/', '/datenschutz/', '/methodik/']) {
       if (!html.includes(`href="${p}"`)) { footerMiss++; break; }
     }
   }
-  log(footerMiss ? 'FAIL' : 'PASS', 'legal', `footer linkovi /impressum + /datenschutz + /methodik na svim ${htmlFiles.length} stranica (bez=${footerMiss})`);
+  log(footerMiss ? 'FAIL' : 'PASS', 'legal', `footer linkovi /impressum/ + /datenschutz/ + /methodik/ (trailing slash) na svim ${htmlFiles.length} stranica (bez=${footerMiss})`);
 
   const index = read(join(DIST, 'index.html'));
   const consentOk = ["ad_storage: 'denied'", "ad_user_data: 'denied'", "ad_personalization: 'denied'", "analytics_storage: 'denied'", "wait_for_update"].every((s) => index.includes(s));
@@ -264,7 +264,127 @@ console.log('\n=== 4. Pravni okvir, Consent Mode v2, placeholderi ===');
 }
 
 // =====================================================================
-// 5. MOBILNI UX / SIGURNOST / VELIČINA
+// 5. TRAILING SLASH, NOINDEX-U-SITEMAPU, ORPHAN STRANICE, TOP-PLZ, OG-IMAGE
+// =====================================================================
+console.log('\n=== 5. Trailing slash, sitemap-higijena, orphani, top-PLZ, OG ===');
+{
+  const pageUrlOf = (f) => {
+    const rel = relative(DIST, f).replace(/\\/g, '/');
+    return SITE + '/' + (rel.endsWith('index.html') ? rel.slice(0, -'index.html'.length) : rel.replace(/\.html$/, ''));
+  };
+
+  // 5a) 0 internih linkova bez trailing slasha (osim "/", "#...", statičkih asseta)
+  let noSlash = 0;
+  const noSlashList = [];
+  for (const f of htmlFiles) {
+    const html = read(f);
+    for (const m of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+      const href = m[1];
+      if (!href.startsWith('/') || href.startsWith('//')) continue;
+      const path = href.split('#')[0].split('?')[0];
+      if (!path || path === '/') continue;
+      const lastSeg = path.split('/').pop();
+      if (lastSeg.includes('.')) continue; // asset (.txt/.pdf/.png/.json/.xml...)
+      if (!path.endsWith('/')) {
+        noSlash++;
+        if (noSlashList.length < 8) noSlashList.push(`${path} @ ${relative(DIST, f)}`);
+      }
+    }
+  }
+  log(noSlash ? 'FAIL' : 'PASS', 'seo', `interni <a href> bez trailingflasha: ${noSlash} ${noSlashList.length ? '— ' + noSlashList.join(', ') : ''}`);
+
+  // 5b) 0 noindex stranica u sitemap-*.xml
+  const sitemapLocs2 = new Set();
+  for (const sf of walk(DIST).filter((f) => f.endsWith('.xml') && f.includes('sitemap'))) {
+    for (const m of read(sf).matchAll(/<loc>([^<]+)<\/loc>/g)) sitemapLocs2.add(m[1]);
+  }
+  let noindexInSitemap = 0;
+  for (const f of htmlFiles) {
+    const html = read(f);
+    if (!html.includes('noindex')) continue;
+    const url = pageUrlOf(f);
+    if (sitemapLocs2.has(url)) { noindexInSitemap++; log('FAIL', 'seo', `noindex stranica u sitemapu: ${url}`); }
+  }
+  log(noindexInSitemap ? 'FAIL' : 'PASS', 'seo', `noindex stranica u sitemapu: ${noindexInSitemap}`);
+
+  // 5c) 0 orphan stranica: svaka indeksabilna stranica (osim / i 404) treba ≥1 dolazni interni link
+  const inbound = new Map();
+  for (const f of htmlFiles) {
+    const html = read(f);
+    for (const m of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+      const href = m[1];
+      if (!href.startsWith('/') || href.startsWith('//')) continue;
+      const path = href.split('#')[0].split('?')[0];
+      if (!path) continue;
+      const target = path === '/' ? SITE + '/' : SITE + (path.endsWith('/') ? path : path + '/');
+      inbound.set(target, (inbound.get(target) ?? 0) + 1);
+    }
+  }
+  let orphans = 0;
+  const orphanList = [];
+  for (const f of htmlFiles) {
+    const rel = relative(DIST, f).replace(/\\/g, '/');
+    if (rel === '404.html') continue;
+    const html = read(f);
+    if (html.includes('noindex')) continue;
+    const url = pageUrlOf(f);
+    if (url === SITE + '/') continue;
+    if (!(inbound.get(url) > 0)) {
+      orphans++;
+      if (orphanList.length < 8) orphanList.push(url);
+    }
+  }
+  log(orphans ? 'FAIL' : 'PASS', 'seo', `orphan stranice (bez ijednog dolaznog linka): ${orphans} ${orphanList.length ? '— ' + orphanList.join(', ') : ''}`);
+
+  // 5d) top-plz-slugs.json: prvih 500 stavki ≥150 jedinstvenih gradova + 7 legacy GSC slugova
+  const topSlugs = JSON.parse(read(join(ROOT, 'src/data/top-plz-slugs.json')));
+  const first500 = topSlugs.slice(0, 500);
+  const uniqCities = new Set(first500.map((s) => s.replace(/^\d{5}-/, '')));
+  const legacy = ['10115-berlin', '20095-hamburg', '80331-muenchen', '50667-koeln', '04103-leipzig', '01067-dresden', '30159-hannover'];
+  const legacyMissing = legacy.filter((s) => !first500.includes(s));
+  log(uniqCities.size >= 150 && legacyMissing.length === 0 ? 'PASS' : 'FAIL', 'data',
+    `top-plz-slugs prvih 500: ${uniqCities.size} jedinstvenih gradova (zahtjev ≥150), legacy slugova nedostaje: ${legacyMissing.length ? legacyMissing.join(',') : '0'}`);
+
+  // 5e) og-image.png postoji (public + dist) i ima 1200x630
+  const ogPub = join(ROOT, 'public/og-image.png');
+  const ogDist = join(DIST, 'og-image.png');
+  let ogOk = existsSync(ogPub) && existsSync(ogDist);
+  if (ogOk) {
+    const buf = readFileSync(ogDist);
+    // PNG IHDR: širina/visina na offset 16/20 (big-endian)
+    const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+    ogOk = w === 1200 && h === 630;
+    if (!ogOk) log('FAIL', 'seo', `og-image.png dimenzije ${w}x${h}, očekivano 1200x630`);
+  }
+  log(ogOk ? 'PASS' : 'FAIL', 'seo', `og-image.png postoji (public/ + dist/) i ima 1200x630: ${ogOk}`);
+
+  // 5f) nema praznih <ul></ul> (npr. "Größte PLZ-Gebiete" bez stavki)
+  let emptyUl = 0;
+  const emptyUlList = [];
+  for (const f of htmlFiles) {
+    const html = read(f);
+    for (const _m of html.matchAll(/<ul[^>]*>\s*<\/ul>/g)) {
+      emptyUl++;
+      if (emptyUlList.length < 5) emptyUlList.push(relative(DIST, f));
+    }
+  }
+  log(emptyUl ? 'FAIL' : 'PASS', 'seo', `praznih <ul></ul> u dist/: ${emptyUl} ${emptyUlList.length ? '— ' + emptyUlList.join(', ') : ''}`);
+
+  // 5g) statistika duljine <title> (CTR cilj: kratki, ≤65 znakova; HTML-entiteti dekodirano)
+  const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  let maxT = 0, sumT = 0;
+  const longTitles = [];
+  for (const f of htmlFiles) {
+    const t = decode(read(f).match(/<title>([^<]*)<\/title>/)?.[1] ?? '');
+    sumT += t.length;
+    maxT = Math.max(maxT, t.length);
+    if (t.length > 65 && !f.endsWith('404.html')) longTitles.push(`${t.length} znakova @ ${relative(DIST, f)}`);
+  }
+  log('INFO', 'seo', `title duljina: max=${maxT}, prosjek=${(sumT / htmlFiles.length).toFixed(1)}, >65 znakova: ${longTitles.length}${longTitles.length ? ' — ' + longTitles.slice(0, 3).join(' | ') : ''}`);
+}
+
+// =====================================================================
+// 6. MOBILNI UX / SIGURNOST / VELIČINA
 // =====================================================================
 console.log('\n=== 5. XSS, veličina builda, CNAME ===');
 {

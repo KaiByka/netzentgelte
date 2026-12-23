@@ -10,6 +10,8 @@ import type { CalculatorInputs, PlzEntry, VnbTariff } from './types';
 
 const fmtInt = (n: number) => n.toLocaleString('de-DE');
 
+const keyOf = (t: VnbTariff): string => t.bdew_code ?? `vnbdigital:${t.vnb_id}`;
+
 export function initCalculator(): void {
   const root = document.querySelector<HTMLElement>('.calculator');
   if (!root) return;
@@ -22,6 +24,26 @@ export function initCalculator(): void {
   let period: 1 | 5 | 10 = 1;
   let resultsVisible = false;
   let lastResult: ReturnType<typeof computeSavings> | null = null;
+
+  // ---------- Inline-Preset (#calc-preset-data, ~1 KB): 0 Netzwerk-Requests ----------
+  // bis der Nutzer mit #plz-input interagiert. Voller Datensatz (plz-map.json 1,9 MB)
+  // wird erst bei focus/input lazy geladen — als Ziffer-Shard (plz-{0..9}.json), wenn
+  // die Eingabe mit einer Ziffer beginnt, sonst als volle plz-map.json.
+  let presetVnb: VnbTariff | null = null;
+  let presetEntry: PlzEntry | null = null;
+  const presetEl = document.getElementById('calc-preset-data');
+  if (presetEl?.textContent) {
+    try {
+      const p = JSON.parse(presetEl.textContent) as { vnb?: VnbTariff | null; entry?: PlzEntry | null };
+      presetVnb = p.vnb ?? null;
+      presetEntry = p.entry ?? null;
+    } catch {
+      presetVnb = null;
+      presetEntry = null;
+    }
+  }
+  if (presetVnb) tariffByKey.set(keyOf(presetVnb), presetVnb);
+  if (presetEntry) plzMap = [presetEntry];
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
     const el = document.getElementById(id);
@@ -39,15 +61,92 @@ export function initCalculator(): void {
   const vnbSelect = $('vnb-select') as HTMLSelectElement;
   const plzHint = $('plz-hint');
 
-  // ---------- Daten laden ----------
-  async function loadData(): Promise<void> {
-    const [plzRes, tarRes] = await Promise.all([
-      fetch('/data/plz-map.json'),
-      fetch('/data/vnb-tariffs.json'),
-    ]);
-    plzMap = await plzRes.json();
-    tariffs = await tarRes.json();
-    tariffByKey = new Map(tariffs.map((t) => [t.bdew_code ?? `vnbdigital:${t.vnb_id}`, t]));
+  // ---------- Lazy-Datenladen (erst bei Interaktion mit #plz-input) ----------
+  let tariffsLoaded = false;
+  let tariffsPromise: Promise<void> | null = null;
+  let fullPlzLoaded = false;
+  let fullPlzPromise: Promise<void> | null = null;
+  const loadedShards = new Set<string>();
+  const shardPromises = new Map<string, Promise<void>>();
+
+  function mergePlzEntries(entries: PlzEntry[]): void {
+    const seen = new Set(plzMap.map((e) => e.slug));
+    for (const e of entries) {
+      if (!seen.has(e.slug)) {
+        seen.add(e.slug);
+        plzMap.push(e);
+      }
+    }
+  }
+
+  async function loadTariffs(): Promise<void> {
+    if (tariffsLoaded) return;
+    if (!tariffsPromise) {
+      tariffsPromise = (async () => {
+        try {
+          const res = await fetch('/data/vnb-tariffs.json');
+          tariffs = await res.json();
+          for (const t of tariffs) tariffByKey.set(keyOf(t), t);
+          tariffsLoaded = true;
+        } catch (err) {
+          tariffsPromise = null;
+          console.error('Tarifdaten konnten nicht geladen werden:', err);
+        }
+      })();
+    }
+    return tariffsPromise;
+  }
+
+  async function loadFullPlz(): Promise<void> {
+    if (fullPlzLoaded) return;
+    if (!fullPlzPromise) {
+      fullPlzPromise = (async () => {
+        try {
+          const res = await fetch('/data/plz-map.json');
+          const full: PlzEntry[] = await res.json();
+          mergePlzEntries(full);
+          fullPlzLoaded = true;
+        } catch (err) {
+          fullPlzPromise = null;
+          console.error('PLZ-Daten konnten nicht geladen werden:', err);
+        }
+      })();
+    }
+    return fullPlzPromise;
+  }
+
+  async function loadPlz(query: string): Promise<void> {
+    const q = query.trim();
+    if (!q || fullPlzLoaded) return;
+    const wantsFull = /[a-zA-ZäöüÄÖÜß]/.test(q);
+    // Ziffer am Anfang -> nur den passenden Shard (~1/10 der Daten) laden & cachen
+    if (!wantsFull && /^\d/.test(q)) {
+      const digit = q[0];
+      if (loadedShards.has(digit)) return;
+      let p = shardPromises.get(digit);
+      if (!p) {
+        p = (async () => {
+          try {
+            const res = await fetch(`/data/plz-${digit}.json`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const shard: PlzEntry[] = await res.json();
+            mergePlzEntries(shard);
+            loadedShards.add(digit);
+          } catch {
+            shardPromises.delete(digit);
+            await loadFullPlz();
+          }
+        })();
+        shardPromises.set(digit, p);
+      }
+      return p;
+    }
+    // Buchstaben in der Eingabe (Ortssuche) -> volle Datei
+    return loadFullPlz();
+  }
+
+  async function ensureData(query: string): Promise<void> {
+    await Promise.all([loadTariffs(), loadPlz(query)]);
   }
 
   // ---------- Autocomplete ----------
@@ -97,26 +196,27 @@ export function initCalculator(): void {
     plzInput.value = `${entry.plz} ${entry.city}`;
     suggest.classList.add('hidden');
     plzHint.classList.add('hidden');
-    selectedVnbKey = entry.primary_vnb_bdew;
+    selectedVnbKey = entry.primary_vnb_bdew ?? (presetVnb ? keyOf(presetVnb) : null);
     renderVnbInfo();
     recompute();
   }
 
   function renderVnbInfo(): void {
-    if (!selectedPlz) return;
-    const keys = [selectedPlz.primary_vnb_bdew, selectedPlz.secondary_vnb_bdew].filter(
-      (k): k is string => !!k,
-    );
-    const primary = selectedPlz.primary_vnb_bdew ? tariffByKey.get(selectedPlz.primary_vnb_bdew) : null;
-    const active = selectedVnbKey ? tariffByKey.get(selectedVnbKey) : primary;
+    const keys = selectedPlz
+      ? [selectedPlz.primary_vnb_bdew, selectedPlz.secondary_vnb_bdew].filter((k): k is string => !!k)
+      : selectedVnbKey
+        ? [selectedVnbKey]
+        : [];
+    const active = selectedVnbKey ? tariffByKey.get(selectedVnbKey) : null;
     if (!active) {
       vnbInfo.classList.add('hidden');
       return;
     }
     vnbInfo.classList.remove('hidden');
     vnbName.textContent = active.name;
-    vnbMeta.textContent = `Netzbetreiber-ID: ${active.bdew_code ?? 'vnbdigital:' + active.vnb_id}` +
-      (selectedPlz.district ? ` · ${selectedPlz.district}, ${selectedPlz.federalState}` : '');
+    vnbMeta.textContent =
+      `Netzbetreiber-ID: ${active.bdew_code ?? 'vnbdigital:' + active.vnb_id}` +
+      (selectedPlz?.district ? ` · ${selectedPlz.district}, ${selectedPlz.federalState}` : '');
     vnbEstimatedBadge.classList.toggle('hidden', !active.is_estimated);
     if (keys.length > 1) {
       vnbSwitch.classList.remove('hidden');
@@ -164,7 +264,7 @@ export function initCalculator(): void {
     const vnb = selectedVnbKey ? tariffByKey.get(selectedVnbKey) : null;
     const resultsEl = $('results');
     const emptyEl = $('results-empty');
-    if (!vnb || !selectedPlz) {
+    if (!vnb) {
       resultsEl.classList.add('hidden');
       emptyEl.classList.remove('hidden');
       lastResult = null;
@@ -191,7 +291,7 @@ export function initCalculator(): void {
         <p class="text-xs font-bold uppercase tracking-wide text-emerald-700 mb-1">Empfehlung</p>
         <p class="font-extrabold text-lg text-ink">${escapeHtml(winnerMod.label)} spart am meisten</p>
         <p class="text-sm text-slate-700 mt-1">
-          ${eur(winnerMod.y1)} in der 1. Jahr · <span class="font-bold">${eur(winnerMod.y10)} über 10 Jahre</span>.
+          ${eur(winnerMod.y1)} im 1. Jahr · <span class="font-bold">${eur(winnerMod.y10)} über 10 Jahre</span>.
           ${escapeHtml(winnerMod.fazit)}
         </p>`;
     } else {
@@ -350,14 +450,20 @@ export function initCalculator(): void {
       selectedVnbKey = null;
       vnbInfo.classList.add('hidden');
       plzHint.classList.remove('hidden');
-      renderSuggest(plzInput.value);
+      // Voller Datensatz erst jetzt lazy laden (Shard bei Ziffer, sonst voll)
+      ensureData(plzInput.value).then(() => renderSuggest(plzInput.value));
       recompute();
     });
-    plzInput.addEventListener('focus', () => renderSuggest(plzInput.value));
+    plzInput.addEventListener('focus', () => {
+      ensureData(plzInput.value).then(() => renderSuggest(plzInput.value));
+    });
     plzInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
-        const hits = searchPlz(plzInput.value);
-        if (hits.length) selectPlz(hits[0]);
+        e.preventDefault();
+        ensureData(plzInput.value).then(() => {
+          const hits = searchPlz(plzInput.value);
+          if (hits.length) selectPlz(hits[0]);
+        });
       }
       if (e.key === 'Escape') suggest.classList.add('hidden');
     });
@@ -428,24 +534,23 @@ export function initCalculator(): void {
     observer.observe($('results'));
   }
 
-  // ---------- Init ----------
-  loadData()
-    .then(() => {
-      bind();
-      // Slider-Labels initialisieren
-      $('wallbox-km-out').textContent = fmtInt(Number(($('wallbox-km') as HTMLInputElement).value));
-      $('wallbox-kwh-out').textContent = fmtInt(Math.round(wallboxKwh(Number(($('wallbox-km') as HTMLInputElement).value))));
-      $('wp-kwh-out').textContent = fmtInt(Number(($('wp-kwh') as HTMLInputElement).value));
+  // ---------- Init: Preset sofort anwenden (0 Netzwerk-Requests), Rest lazy ----------
+  bind();
+  // Slider-Labels initialisieren
+  $('wallbox-km-out').textContent = fmtInt(Number(($('wallbox-km') as HTMLInputElement).value));
+  $('wallbox-kwh-out').textContent = fmtInt(Math.round(wallboxKwh(Number(($('wallbox-km') as HTMLInputElement).value))));
+  $('wp-kwh-out').textContent = fmtInt(Number(($('wp-kwh') as HTMLInputElement).value));
 
-      const preset = root.dataset.plz;
-      if (preset) {
-        const entry = plzMap.find((e) => e.plz === preset);
-        if (entry) selectPlz(entry);
-      }
-      recompute();
-    })
-    .catch((err) => {
-      console.error('Daten konnten nicht geladen werden:', err);
-      plzHint.textContent = 'Daten werden geladen … bitte einen Moment warten.';
-    });
+  const presetVnbKeyAttr = root.dataset.vnbKey;
+  if (presetEntry) {
+    // PLZ-Seite: PLZ + VNB aus dem Inline-Preset
+    selectPlz(presetEntry);
+  } else if (presetVnbKeyAttr && presetVnb && tariffByKey.has(presetVnbKeyAttr)) {
+    // VNB-Seite: VNB vorausgewählt, Ergebnisse sofort sichtbar
+    selectedVnbKey = presetVnbKeyAttr;
+    renderVnbInfo();
+    recompute();
+  } else {
+    recompute();
+  }
 }

@@ -1,0 +1,188 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { vnbTariffs, statsData } from '../lib/data';
+
+// Top 15 VNBs mit den günstigsten NT-Sätzen (Modul 3), absteigend sortiert
+const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const topNt = [...vnbTariffs]
+  .filter((t) => t.m3 && !t.m3.is_fallback)
+  .sort((a, b) => a.m3!.nt_ct - b.m3!.nt_ct)
+  .slice(0, 15);
+
+const title = 'Zeitvariable Netzentgelte Modul 3 (§ 14a EnWG) 2026/2027';
+const description = `Modul 3 nach § 14a EnWG: zeitvariable Netzentgelte mit HT/ST/NT-Zonen — NT oft unter 3 ct/kWh. iMSys-Pflicht, Kombination mit Modul 1 und Top-15-Netzbetreiber mit den günstigsten NT-Preisen. Datenstand ${statsData.data_stand}.`;
+
+const faq = [
+  {
+    q: 'Was ist Modul 3 nach § 14a EnWG?',
+    a: 'Modul 3 sind zeitvariable Netzentgelte: Der Arbeitspreis hängt von der Tageszeit ab — Niedertarif (NT), Standardtarif (ST) und Hochtarif (HT). In der NT-Zeit (meist nachts) zahlen Sie deutlich weniger, in der HT-Zeit (z. B. werktags 16–20 Uhr) mehr. Voraussetzung ist ein intelligentes Messsystem (iMSys) mit Steuerbox.',
+  },
+  {
+    q: 'Was bedeutet Modul 1+3?',
+    a: 'Modul 1+3 kombiniert die pauschale jährliche Reduzierung (Modul 1, z. B. Ø ' + Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto) + ' €/Jahr) mit den zeitvariablen Tarifen aus Modul 3. Damit sparen Sie die Pauschale UND zahlen in den NT-Zeiten weniger — die Kombination bietet oft die höchste Ersparnis, wenn Wallbox oder Wärmepumpe in die Nachtstunden verschoben werden können.',
+  },
+  {
+    q: 'Brauche ich für Modul 3 ein intelligentes Messsystem (iMSys)?',
+    a: 'Ja. Für Modul 3 (und Modul 1) muss der Messstellenbetreiber ein intelligentes Messsystem (iMSys) mit Steuerbox installieren (§ 14a EnWG). Dafür fallen laufende Kosten an (typisch ca. 50 €/Jahr), die unser Rechner automatisch berücksichtigt.',
+  },
+  {
+    q: 'Wie finde ich die aktuellen Zeitfenster meines Netzbetreibers?',
+    a: 'Die HT/NT-Fenster je Quartal veröffentlicht jeder Netzbetreiber in seinem Preisblatt. Auf unseren Netzbetreiber-Seiten (z. B. nach PLZ über die Startseite) sind die Zeitfenster direkt in einer Tabelle aufgeführt — Datenstand ' + statsData.data_stand + '.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Startseite', item: 'https://netzentgelte-rechner.de/' },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Zeitvariable Netzentgelte (Modul 3)',
+        item: 'https://netzentgelte-rechner.de/zeitvariable-netzentgelte-modul-3/',
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/zeitvariable-netzentgelte-modul-3/',
+    inLanguage: 'de-DE',
+  },
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/zeitvariable-netzentgelte-modul-3/" jsonLd={jsonLd}>
+  <article class="max-w-4xl mx-auto px-4 py-12">
+    <h1 class="text-3xl font-extrabold mb-6">Zeitvariable Netzentgelte (Modul 3) nach § 14a EnWG</h1>
+
+    <!-- Fakten-Box (AI Overviews / GEO) -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 mb-8 text-sm sm:text-base leading-relaxed">
+      <p class="font-bold mb-2">Das Wichtigste in Kürze</p>
+      <ul class="list-disc pl-5 space-y-1 text-slate-700">
+        <li><strong>Modul 3 = zeitvariable Netzentgelte</strong> mit drei Zonen: Niedertarif (NT), Standardtarif (ST), Hochtarif (HT).</li>
+        <li>Voraussetzung ist ein <strong>intelligentes Messsystem (iMSys) mit Steuerbox</strong> (ca. 50 €/Jahr Messstellenbetrieb).</li>
+        <li>In Kombination mit <strong>Modul 1+3</strong> erhalten Sie die Pauschale (Ø {Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr) plus vergünstigte NT-Preise — besonders attraktiv für Wallbox &amp; Wärmepumpe.</li>
+        <li>Die NT-Preise liegen bei vielen Netzbetreibern <strong>deutlich unter dem Standard-Arbeitspreis</strong> (Ø {fmt2(statsData.bundesdurchschnitt_arbeitspreis_ct_brutto)} ct/kWh brutto).</li>
+        <li>Alle Angaben brutto, Datenstand {statsData.data_stand}, ohne Gewähr.</li>
+      </ul>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">1. HT, ST und NT — die drei Tarifzonen</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Bei Modul 3 teilt der Netzbetreiber den Tag in Zeitfenster ein. In der <strong> Niedertarif-Zeit (NT)</strong>
+      — typischerweise nachts, z. B. 00:00–06:00 Uhr — zahlen Sie einen stark reduzierten Arbeitspreis. In der
+      <strong>Hochtarif-Zeit (HT)</strong> — z. B. werktags 16:30–20:15 Uhr — einen erhöhten Preis. Dazwischen gilt der
+      <strong>Standardtarif (ST)</strong>. Die genauen Fenster je Quartal legt jeder Verteilnetzbetreiber in seinem
+      Preisblatt fest.
+    </p>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200 mt-4">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Zone</th>
+            <th class="p-3 font-bold">Bedeutung</th>
+            <th class="p-3 font-bold">Typische Zeiten</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr>
+            <td class="p-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">NT</span></td>
+            <td class="p-3">Niedertarif — günstigster Preis</td>
+            <td class="p-3">meist 00:00–06:00 Uhr (nachts)</td>
+          </tr>
+          <tr>
+            <td class="p-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">ST</span></td>
+            <td class="p-3">Standardtarif — Basispreis</td>
+            <td class="p-3">alle übrigen Zeiten</td>
+          </tr>
+          <tr>
+            <td class="p-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">HT</span></td>
+            <td class="p-3">Hochtarif — erhöhter Preis</td>
+            <td class="p-3">z. B. werktags 16:30–20:15 Uhr</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">2. Modul 1+3: Pauschale plus Zeitfenster</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Die Kombination <strong>Modul 1+3</strong> ist für die meisten Haushalte mit Wallbox oder Wärmepumpe die
+      attraktivste Option: Sie erhalten die jährliche Pauschale (Modul 1) und zahlen zusätzlich in den
+      NT-Zeiten nur den vergünstigten NT-Preis. Verschieben Sie Verbrauch — etwa das Laden des E-Autos
+      oder den Heizstrom der Wärmepumpe — in die NT-Zeit, maximieren Sie die Ersparnis. Unser
+      <a href="/" class="font-semibold text-accent-dark">Rechner auf der Startseite</a> gewichtet den NT-Anteil
+      automatisch (Wallbox 70 %, Wärmepumpe 45 %, Speicher 70 %) und rechnet alle Module gegeneinander.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">3. Die 15 Netzbetreiber mit den günstigsten NT-Preisen (2026/2027)</h2>
+    <p class="text-sm text-slate-600 mb-4">
+      Niedertarif (NT) im Vergleich — alle Angaben brutto in ct/kWh, Datenstand {statsData.data_stand}:
+    </p>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">#</th>
+            <th class="p-3 font-bold">Netzbetreiber</th>
+            <th class="p-3 font-bold text-right">NT (ct/kWh)</th>
+            <th class="p-3 font-bold text-right">ST (ct/kWh)</th>
+            <th class="p-3 font-bold text-right">HT (ct/kWh)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {topNt.map((t, i) => (
+            <tr>
+              <td class="p-3 text-slate-400">{i + 1}</td>
+              <td class="p-3 font-semibold">
+                <a href={`/netzbetreiber/${t.slug}/`} class="text-accent-dark hover:underline">{t.name}</a>
+              </td>
+              <td class="p-3 text-right font-semibold text-emerald-700">{fmt2(t.m3!.nt_ct)}</td>
+              <td class="p-3 text-right">{fmt2(t.m3!.st_ct)}</td>
+              <td class="p-3 text-right">{fmt2(t.m3!.ht_ct)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">
+      Nur Netzbetreiber mit veröffentlichten eigenen Modul-3-Tarifen. Alle Netzbetreiber finden Sie im
+      <a href="/netzbetreiber/" class="font-semibold text-ink">Netzbetreiber-Verzeichnis</a>; Ihre PLZ-Seite mit den
+      lokalen Zeitfenstern über <a href="/plz/" class="font-semibold text-ink">Städte &amp; PLZ</a>.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">4. FAQ</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="text-sm text-slate-600 mt-8">
+      Weiterlesen: <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-ink">Modul 1 vs. 2 vs. 3 im Vergleich</a> ·
+      <a href="/wallbox-waermepumpe-14a-enwg/" class="font-semibold text-ink">Wallbox &amp; Wärmepumpe (§ 14a)</a> ·
+      <a href="/" class="font-semibold text-ink">Kostenloser Rechner</a> ·
+      <a href="/methodik/" class="font-semibold text-ink">Methodik &amp; Datenquellen</a>.
+    </p>
+    <p class="text-xs text-slate-400 mt-4">
+      Alle Angaben sind unverbindliche Modellrechnungen (brutto, inkl. 19 % USt), Datenstand {statsData.data_stand}.
+      Verbindlich ist ausschließlich das Preisblatt Ihres örtlichen Netzbetreibers.
+    </p>
+  </article>
+</BaseLayout>

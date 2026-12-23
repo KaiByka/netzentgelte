@@ -1,0 +1,202 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData } from '../lib/data';
+import { DEFAULTS } from '../lib/calculator';
+
+const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
+
+// Break-even Modul 2 (Bundesdurchschnitt): kWh, ab dem die 60-%-Ersparnis die laufenden
+// 2.-Zähler-Kosten (ohne vorhandenen separaten Zähler) im 1. Jahr deckt.
+const apAvg = statsData.bundesdurchschnitt_arbeitspreis_ct_brutto;
+const fixedZ2 = DEFAULTS.msb_z2 + DEFAULTS.grundpreis_z2;
+const breakevenKwh = (fixedZ2 * 100) / (apAvg * 0.6);
+
+const title = 'Modul 1 vs. 2 vs. 3 (§ 14a EnWG) — Vergleich 2026/2027';
+const description = `Welches § 14a-Modul lohnt sich? Modul 1 (Pauschale, Ø ${Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr), Modul 2 (−60 % Arbeitspreis, Break-even ab ca. ${fmt0(breakevenKwh)} kWh) oder Modul 1+3? Entscheidungshilfe mit Zählerkosten. Datenstand ${statsData.data_stand}.`;
+
+const faq = [
+  {
+    q: 'Welches § 14a-Modul ist grundsätzlich das beste?',
+    a: 'Es gibt kein pauschal bestes Modul — es hängt von Ihrem Verbrauch der steuerbaren Geräte ab. Modul 1 lohnt sich fast immer (Pauschale unabhängig vom Verbrauch). Modul 2 lohnt sich ab mittlerem bis hohem Verbrauch (Break-even im Bundesdurchschnitt bei ca. ' + fmt0(breakevenKwh) + ' kWh/Jahr ohne vorhandenen zweiten Zähler). Modul 1+3 ist ideal, wenn Sie Verbrauch in NT-Zeiten verschieben können.',
+  },
+  {
+    q: 'Ab welchem Verbrauch (kWh) lohnt sich Modul 2?',
+    a: 'Modul 2 spart 60 % des Arbeitspreises. Ohne vorhandenen zweiten Zähler müssen davon ca. ' + fixedZ2 + ' €/Jahr laufende Kosten (Messstelle + Grundpreis zweiter Liefervertrag) und einmalig ca. ' + DEFAULTS.einbaukosten_z2 + ' € Einbau abgezogen werden. Beim Bundesdurchschnitt von ' + fmt2(apAvg) + ' ct/kWh liegt der Break-even im 1. Jahr bei ca. ' + fmt0(breakevenKwh) + ' kWh/Jahr — mit bereits vorhandenem separatem Zähler lohnt sich Modul 2 schon ab sehr geringem Verbrauch.',
+  },
+  {
+    q: 'Was kostet der zusätzliche Zähler / die Steuerbox?',
+    a: 'Typische Richtwerte (im Rechner anpassbar): Einbau 2. Zähler einmalig ca. ' + DEFAULTS.einbaukosten_z2 + ' €, Messstellenbetrieb 2. Zähler + Steuerbox ca. ' + DEFAULTS.msb_z2 + ' €/Jahr, Grundpreis zweiter Liefervertrag ca. ' + DEFAULTS.grundpreis_z2 + ' €/Jahr, Steuerbox für Modul 1 & 3 ca. ' + DEFAULTS.msb_steuerbox + ' €/Jahr. Die tatsächlichen Preise legt Ihr Messstellenbetreiber fest.',
+  },
+  {
+    q: 'Kann ich das Modul später wechseln?',
+    a: 'Ja, grundsätzlich ist ein Wechsel des § 14a-Moduls beim Netzbetreiber möglich, kann aber mit Umrüstkosten (z. B. Zählerumbau) verbunden sein. Prüfen Sie vorab das Preisblatt und die Vertragsbedingungen Ihres Netzbetreibers — verbindlich sind ausschließlich dessen Festlegungen.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Startseite', item: 'https://netzentgelte-rechner.de/' },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Modul 1 vs. Modul 2 vs. Modul 3',
+        item: 'https://netzentgelte-rechner.de/modul-1-vs-modul-2-vs-modul-3/',
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/modul-1-vs-modul-2-vs-modul-3/',
+    inLanguage: 'de-DE',
+  },
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/modul-1-vs-modul-2-vs-modul-3/" jsonLd={jsonLd}>
+  <article class="max-w-4xl mx-auto px-4 py-12">
+    <h1 class="text-3xl font-extrabold mb-6">Modul 1 vs. Modul 2 vs. Modul 3 — der § 14a EnWG-Vergleich</h1>
+
+    <!-- Fakten-Box (AI Overviews / GEO) -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 mb-8 text-sm sm:text-base leading-relaxed">
+      <p class="font-bold mb-2">Das Wichtigste in Kürze</p>
+      <ul class="list-disc pl-5 space-y-1 text-slate-700">
+        <li><strong>Modul 1:</strong> pauschale Reduzierung, Ø {Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr brutto (Bundesdurchschnitt) — unabhängig vom Verbrauch, dafür Steuerbox nötig.</li>
+        <li><strong>Modul 2:</strong> −60 % Arbeitspreis bei separatem Zähler — Break-even im Bundesdurchschnitt ab ca. <strong>{fmt0(breakevenKwh)} kWh/Jahr</strong> (ohne vorhandenen 2. Zähler).</li>
+        <li><strong>Modul 3:</strong> zeitvariable Tarife (HT/ST/NT) — kombinierbar mit Modul 1 als <strong>Modul 1+3</strong>; NT oft deutlich unter dem Standardpreis.</li>
+        <li>Alle Angaben brutto (inkl. 19 % USt), Datenstand {statsData.data_stand}, ohne Gewähr.</li>
+      </ul>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">1. Die drei Module im Vergleich</h2>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Merkmal</th>
+            <th class="p-3 font-bold">Modul 1</th>
+            <th class="p-3 font-bold">Modul 2</th>
+            <th class="p-3 font-bold">Modul 1+3</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr>
+            <td class="p-3 font-semibold">Wirkung</td>
+            <td class="p-3">Pauschale €/Jahr</td>
+            <td class="p-3">−60 % Arbeitspreis</td>
+            <td class="p-3">Pauschale + HT/ST/NT</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">Voraussetzung</td>
+            <td class="p-3">Steuerbox / iMSys</td>
+            <td class="p-3">Separater Zähler (2. Zählpunkt)</td>
+            <td class="p-3">iMSys + flexible Verbrauchszeiten</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">Typische Kosten</td>
+            <td class="p-3">ca. {DEFAULTS.msb_steuerbox} €/Jahr Steuerbox</td>
+            <td class="p-3">ca. {DEFAULTS.einbaukosten_z2} € einmalig + {fixedZ2} €/Jahr (ohne 2. Zähler)</td>
+            <td class="p-3">ca. {DEFAULTS.msb_steuerbox} €/Jahr Steuerbox</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">Lohnt sich besonders bei</td>
+            <td class="p-3">jedem SvE-Verbrauch</td>
+            <td class="p-3">ab ca. {fmt0(breakevenKwh)} kWh/Jahr (Ø)</td>
+            <td class="p-3">verschiebbarem Verbrauch (Nacht/NT)</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">Ersparnis Ø (brutto)</td>
+            <td class="p-3">{fmt2(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr Pauschale</td>
+            <td class="p-3">0,60 × kWh × {fmt2(apAvg)} ct/kWh</td>
+            <td class="p-3">Modul 1 + NT-Anteil × (ST−NT)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">
+      Bundesdurchschnitt Arbeitspreis: {fmt2(apAvg)} ct/kWh brutto · Break-even mit individuellen Zählerkosten
+      rechnet der <a href="/" class="font-semibold text-ink">Rechner auf der Startseite</a> exakt für Ihre PLZ.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">2. Break-even: Ab welchem Verbrauch lohnt sich Modul 2?</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Modul 2 spart pro kWh 60 % des Arbeitspreises — im Bundesdurchschnitt also
+      0,60 × {fmt2(apAvg)} = <strong>{fmt2(apAvg * 0.6)} ct/kWh</strong>. Ohne bereits vorhandenen zweiten Zähler
+      kosten dieser einmalig ca. {DEFAULTS.einbaukosten_z2} € (Einbau) und laufend ca. {fixedZ2} €/Jahr
+      (Messstelle {DEFAULTS.msb_z2} € + Grundpreis {DEFAULTS.grundpreis_z2} €). Daraus ergibt sich der
+      Break-even im 1. Jahr bei:
+    </p>
+    <div class="bg-white border border-slate-200 rounded-xl p-4 my-4 text-sm">
+      <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded break-all">kWh* = ({fixedZ2} €/Jahr × 100) ÷ ({fmt2(apAvg)} ct/kWh × 0,60) ≈ {fmt0(breakevenKwh)} kWh/Jahr</code>
+      <p class="text-slate-600 mt-2">
+        Mit bereits vorhandenem separatem Zähler entfällt der 2.-Zähler-Aufwand — dann lohnt sich Modul 2
+        bereits ab sehr geringem Verbrauch. Über 5–10 Jahre verschiebt sich der Break-even weiter nach unten
+        (Einbaukosten verteilen sich).
+      </p>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">3. Zähler- und Messstellenkosten im Überblick</h2>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Posten</th>
+            <th class="p-3 font-bold text-right">Richtwert</th>
+            <th class="p-3 font-bold">Gilt für</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr><td class="p-3">Einbau 2. Zähler (einmalig)</td><td class="p-3 text-right font-semibold">{DEFAULTS.einbaukosten_z2} €</td><td class="p-3">Modul 2 (ohne vorhandenen 2. Zähler)</td></tr>
+          <tr><td class="p-3">MSB 2. Zähler + Steuerbox (laufend)</td><td class="p-3 text-right font-semibold">{DEFAULTS.msb_z2} €/Jahr</td><td class="p-3">Modul 2</td></tr>
+          <tr><td class="p-3">Grundpreis 2. Liefervertrag (laufend)</td><td class="p-3 text-right font-semibold">{DEFAULTS.grundpreis_z2} €/Jahr</td><td class="p-3">Modul 2</td></tr>
+          <tr><td class="p-3">Steuerbox (laufend)</td><td class="p-3 text-right font-semibold">{DEFAULTS.msb_steuerbox} €/Jahr</td><td class="p-3">Modul 1 &amp; Modul 3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">Richtwerte; verbindlich sind die Preisblätter von Netzbetreiber und Messstellenbetreiber.</p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">4. Entscheidungshilfe: Welches Modul wann?</h2>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2">
+      <li><strong>Nur Wallbox mit geringem Verbrauch (&lt; ca. {fmt0(breakevenKwh)} kWh/Jahr)?</strong> → Modul 1 (Pauschale) ist meist am einfachsten und günstigsten.</li>
+      <li><strong>Hoher Verbrauch (z. B. Wärmepumpe + Wallbox &gt; ca. {fmt0(breakevenKwh)} kWh/Jahr)?</strong> → Modul 2 prüfen — der Rechner rechnet Zählerkosten automatisch gegen.</li>
+      <li><strong>Verbrauch flexibel in die Nacht verschiebbar?</strong> → Modul 1+3 ist oft die maximale Ersparnis (Pauschale + NT).</li>
+      <li><strong>Unsicher?</strong> → Geben Sie auf der <a href="/" class="font-semibold text-accent-dark">Startseite</a> Ihre PLZ ein — der Rechner vergleicht alle Module mit Ihren Geräten sekundenschnell. Tarife Ihres Netzbetreibers: <a href="/netzbetreiber/" class="font-semibold text-accent-dark">Netzbetreiber-Verzeichnis</a>, PLZ-Gebiete: <a href="/plz/" class="font-semibold text-accent-dark">Städte &amp; PLZ</a>.</li>
+    </ul>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">5. FAQ</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="text-sm text-slate-600 mt-8">
+      Weiterlesen: <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-ink">Zeitvariable Netzentgelte (Modul 3)</a> ·
+      <a href="/wallbox-waermepumpe-14a-enwg/" class="font-semibold text-ink">Wallbox &amp; Wärmepumpe (§ 14a)</a> ·
+      <a href="/" class="font-semibold text-ink">Kostenloser Rechner</a> ·
+      <a href="/methodik/" class="font-semibold text-ink">Methodik &amp; Datenquellen</a>.
+    </p>
+    <p class="text-xs text-slate-400 mt-4">
+      Alle Angaben sind unverbindliche Modellrechnungen (brutto, inkl. 19 % USt), Datenstand {statsData.data_stand}.
+      Verbindlich ist ausschließlich das Preisblatt Ihres örtlichen Netzbetreibers.
+    </p>
+  </article>
+</BaseLayout>

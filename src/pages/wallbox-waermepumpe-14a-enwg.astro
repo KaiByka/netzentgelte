@@ -1,0 +1,208 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData } from '../lib/data';
+import { computeSavings, DEFAULTS, eur } from '../lib/calculator';
+import type { CalculatorInputs, VnbTariff } from '../lib/types';
+
+const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
+
+// Beispielrechnung mit Bundesdurchschnitt (als unverbindliche Modellrechnung gekennzeichnet)
+const avgVnb: VnbTariff = {
+  bdew_code: null,
+  vnb_id: 'bundesdurchschnitt',
+  name: 'Bundesdurchschnitt',
+  slug: '',
+  homepage: null,
+  preisblatt_url: null,
+  data_stand: statsData.data_stand,
+  is_estimated: true,
+  modul1_eur_brutto: statsData.bundesdurchschnitt_modul1_eur_brutto,
+  arbeitspreis_ct_brutto: statsData.bundesdurchschnitt_arbeitspreis_ct_brutto,
+  grundpreis_eur_brutto: null,
+  m3: null,
+};
+const exampleInputs: CalculatorInputs = {
+  plz: null,
+  vnbKey: 'bundesdurchschnitt',
+  devices: { wallbox: true, wallbox_km: 12000, waermepumpe: true, waermepumpe_kwh: 4500, speicher: true },
+  strompreis_ct: DEFAULTS.strompreis_ct,
+  separaterZaehler: false,
+  einbaukosten_z2: DEFAULTS.einbaukosten_z2,
+  msb_z2: DEFAULTS.msb_z2,
+  grundpreis_z2: DEFAULTS.grundpreis_z2,
+  msb_steuerbox: DEFAULTS.msb_steuerbox,
+  nt_anteil_prozent: null,
+};
+const example = computeSavings(exampleInputs, avgVnb);
+
+const title = 'Wallbox & Wärmepumpe § 14a: Anmeldung, Dimmung, Ersparnis';
+const description = `Praxis-Guide: Wallbox, Wärmepumpe und Batteriespeicher (> 4,2 kW) nach § 14a EnWG anmelden — Dimmung auf mind. 4,2 kW garantiert, Modul 1/2/3 wählen, bis zu 60 % Netzentgelte sparen. Beispiel: ${fmt0(example.kWhGesamt)} kWh → ${eur(example.modul13.y10)} Ersparnis/10 J. Datenstand ${statsData.data_stand}.`;
+
+const faq = [
+  {
+    q: 'Welche Geräte fallen unter § 14a EnWG?',
+    a: 'Steuerbare Verbrauchseinrichtungen (SvE) mit einer Leistung ab 4,2 kW: Wallbox (E-Auto-Ladepunkt), Wärmepumpe, Batteriespeicher und Nachtspeicherheizungen. Voraussetzung ist, dass das Gerät über eine Steuerbox vom Netzbetreiber gedimmt werden kann.',
+  },
+  {
+    q: 'Wie funktioniert die Dimmung — bleibt immer 4,2 kW garantiert?',
+    a: 'Ja. Der Netzbetreiber darf eine steuerbare Verbrauchseinrichtung bei Bedarf dimmen, muss aber jederzeit eine Mindestleistung von 4,2 kW sicherstellen. Im Gegenzug erhalten Sie die reduzierten Netzentgelte (Modul 1, 2 oder 1+3).',
+  },
+  {
+    q: 'Wie melde ich Wallbox / Wärmepumpe beim Netzbetreiber an?',
+    a: 'Die Anmeldung erfolgt über Ihren Netzbetreiber (VNB) — meist über ein Online-Portal oder Formular, teils zusammen mit der Zähleranmeldung durch Ihren Elektriker. Dafür wird ein intelligentes Messsystem (iMSys) mit Steuerbox installiert. Welcher Netzbetreiber für Sie zuständig ist, ermittelt unser Rechner nach Ihrer PLZ auf der Startseite.',
+  },
+  {
+    q: 'Wie viel kann ich mit Wallbox + Wärmepumpe sparen?',
+    a: 'Beispiel (Bundesdurchschnitt, brutto): Wallbox 12.000 km/Jahr (2.160 kWh) + Wärmepumpe 4.500 kWh + Speicher 500 kWh = ' + fmt0(example.kWhGesamt) + ' kWh/Jahr. Damit spart Modul 1 ca. ' + eur(example.modul1.y10) + ' über 10 Jahre, Modul 2 ca. ' + eur(example.modul2.y10) + ' und Modul 1+3 ca. ' + eur(example.modul13.y10) + '. Exakte Zahlen für Ihre PLZ liefert der Rechner.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Startseite', item: 'https://netzentgelte-rechner.de/' },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Wallbox & Wärmepumpe (§ 14a)',
+        item: 'https://netzentgelte-rechner.de/wallbox-waermepumpe-14a-enwg/',
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/wallbox-waermepumpe-14a-enwg/',
+    inLanguage: 'de-DE',
+  },
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/wallbox-waermepumpe-14a-enwg/" jsonLd={jsonLd}>
+  <article class="max-w-4xl mx-auto px-4 py-12">
+    <h1 class="text-3xl font-extrabold mb-6">Wallbox, Wärmepumpe &amp; Speicher: § 14a EnWG in der Praxis</h1>
+
+    <!-- Fakten-Box (AI Overviews / GEO) -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 mb-8 text-sm sm:text-base leading-relaxed">
+      <p class="font-bold mb-2">Das Wichtigste in Kürze</p>
+      <ul class="list-disc pl-5 space-y-1 text-slate-700">
+        <li>§ 14a EnWG gilt für <strong>steuerbare Verbrauchseinrichtungen ab 4,2 kW</strong>: Wallbox, Wärmepumpe, Batteriespeicher, Nachtspeicherheizung.</li>
+        <li>Bei der <strong>Dimmung</strong> durch den Netzbetreiber bleiben <strong>immer mindestens 4,2 kW</strong> Leistung garantiert.</li>
+        <li>Dafür erhalten Sie reduzierte Netzentgelte: <strong>Modul 1</strong> (Pauschale), <strong>Modul 2</strong> (−60 % Arbeitspreis) oder <strong>Modul 1+3</strong> (Pauschale + NT/ST/HT).</li>
+        <li>Voraussetzung: <strong>iMSys mit Steuerbox</strong> — Anmeldung über Ihren örtlichen Netzbetreiber (VNB).</li>
+        <li>Beispiel (Ø): {fmt0(example.kWhGesamt)} kWh/Jahr → bis zu <strong>{eur(example.modul13.y10)} Ersparnis über 10 Jahre</strong> (brutto, Richtwert).</li>
+      </ul>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">1. Welche Geräte sind steuerbar (§ 14a EnWG)?</h2>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Gerät</th>
+            <th class="p-3 font-bold">Ab wann § 14a?</th>
+            <th class="p-3 font-bold">Typischer Verbrauch</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr><td class="p-3 font-semibold">Wallbox (E-Auto)</td><td class="p-3">ab 4,2 kW Ladeleistung</td><td class="p-3">ca. 18 kWh/100 km → 12.000 km = 2.160 kWh/Jahr</td></tr>
+          <tr><td class="p-3 font-semibold">Wärmepumpe</td><td class="p-3">ab 4,2 kW elektrischer Leistung</td><td class="p-3">ca. 2.000–6.000 kWh/Jahr Heizstrom (je nach Gebäude)</td></tr>
+          <tr><td class="p-3 font-semibold">Batteriespeicher</td><td class="p-3">ab 4,2 kW Ladeleistung</td><td class="p-3">ca. 500 kWh/Jahr Netzladung (Pauschalansatz)</td></tr>
+          <tr><td class="p-3 font-semibold">Nachtspeicherheizung</td><td class="p-3">ab 4,2 kW</td><td class="p-3">individuell, typisch mehrere tausend kWh/Jahr</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">2. Dimmung: Die 4,2-kW-Garantie</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Damit der Netzbetreiber ein Gerät steuern kann, wird eine <strong>Steuerbox</strong> am intelligenten
+      Messsystem (iMSys) installiert. Bei Netzengpässen darf der Netzbetreiber das Gerät dimmen —
+      <strong>eine Mindestleistung von 4,2 kW bleibt jedoch jederzeit sichergestellt</strong>. Im Gegenzug
+      zahlen Sie die reduzierten § 14a-Netzentgelte. Die laufenden Kosten für Steuerbox/iMSys liegen
+      typischerweise bei ca. {DEFAULTS.msb_steuerbox} €/Jahr (Messstellenbetrieb) und werden im Rechner
+      automatisch abgezogen.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">3. Anmeldung beim Netzbetreiber (VNB)</h2>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2">
+      <li>Ermitteln Sie Ihren zuständigen Netzbetreiber — z. B. über <a href="/plz/" class="font-semibold text-accent-dark">Ihre PLZ</a> oder direkt im <a href="/netzbetreiber/" class="font-semibold text-accent-dark">Netzbetreiber-Verzeichnis</a>.</li>
+      <li>Melden Sie die steuerbare Verbrauchseinrichtung beim VNB an (Online-Portal/Formular, oft zusammen mit der Zähleranmeldung durch Ihren Elektriker).</li>
+      <li>Wählen Sie das § 14a-Modul (1, 2 oder 1+3) — unser <a href="/" class="font-semibold text-accent-dark">Rechner auf der Startseite</a> zeigt, welches Modul für Ihren Verbrauch am günstigsten ist.</li>
+      <li>Der Messstellenbetreiber installiert iMSys + Steuerbox; bei Modul 2 kommt ggf. ein zweiter Zähler hinzu.</li>
+    </ul>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">4. Beispiel-Ersparnis (Bundesdurchschnitt, brutto)</h2>
+    <p class="text-sm text-slate-700 mb-4">
+      Annahme: Wallbox 12.000 km/Jahr (2.160 kWh) + Wärmepumpe 4.500 kWh + Speicher 500 kWh =
+      <strong>{fmt0(example.kWhGesamt)} kWh/Jahr</strong>, gemeinsamer Zähler, Standard-Zählerkosten,
+      Ø-Arbeitspreis {fmt2(statsData.bundesdurchschnitt_arbeitspreis_ct_brutto)} ct/kWh:
+    </p>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Modul</th>
+            <th class="p-3 font-bold text-right">Ersparnis 1 Jahr</th>
+            <th class="p-3 font-bold text-right">Ersparnis 10 Jahre</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr class={example.modul1.isWinner ? 'bg-emerald-50 font-semibold' : ''}>
+            <td class="p-3">Modul 1 (Pauschale){example.modul1.isWinner && ' ★'}</td>
+            <td class="p-3 text-right text-emerald-700 font-semibold">{eur(example.modul1.y1)}</td>
+            <td class="p-3 text-right text-emerald-700 font-semibold">{eur(example.modul1.y10)}</td>
+          </tr>
+          <tr class={example.modul2.isWinner ? 'bg-emerald-50 font-semibold' : ''}>
+            <td class="p-3">Modul 2 (−60 % Arbeitspreis){example.modul2.isWinner && ' ★'}</td>
+            <td class="p-3 text-right text-emerald-700 font-semibold">{eur(example.modul2.y1)}</td>
+            <td class="p-3 text-right text-emerald-700 font-semibold">{eur(example.modul2.y10)}</td>
+          </tr>
+          <tr class={example.modul13.isWinner ? 'bg-emerald-50 font-semibold' : ''}>
+            <td class="p-3">Modul 1+3 (Pauschale + NT/ST/HT){example.modul13.isWinner && ' ★'}</td>
+            <td class="p-3 text-right text-emerald-700 font-semibold">{eur(example.modul13.y1)}</td>
+            <td class="p-3 text-right text-emerald-700 font-semibold">{eur(example.modul13.y10)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">
+      Unverbindliche Modellrechnung mit Bundesdurchschnitt-Werten (Richtwert), Datenstand {statsData.data_stand}.
+      Exakte Werte für Ihren Netzbetreiber berechnet der <a href="/" class="font-semibold text-ink">Rechner nach PLZ</a>.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">5. FAQ</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="text-sm text-slate-600 mt-8">
+      Weiterlesen: <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-ink">Modul 1 vs. 2 vs. 3 mit Break-even</a> ·
+      <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-ink">Zeitvariable Netzentgelte (Modul 3)</a> ·
+      <a href="/" class="font-semibold text-ink">Kostenloser Rechner</a> ·
+      <a href="/methodik/" class="font-semibold text-ink">Methodik &amp; Datenquellen</a>.
+    </p>
+    <p class="text-xs text-slate-400 mt-4">
+      Alle Angaben sind unverbindliche Modellrechnungen (brutto, inkl. 19 % USt), Datenstand {statsData.data_stand}.
+      Verbindlich sind ausschließlich das Preisblatt Ihres Netzbetreibers und Ihre Verträge.
+    </p>
+  </article>
+</BaseLayout>

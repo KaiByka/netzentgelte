@@ -42,6 +42,7 @@ const jsonLd = [
     inLanguage: 'de-DE',
     description:
       'Kostenloser Rechner zur Ermittlung der günstigsten § 14a EnWG Netzentgelt-Option (Modul 1, Modul 2, Modul 1+3) nach Postleitzahl.',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
   },
   {
     '@context': 'https://schema.org',
@@ -56,8 +57,8 @@ const jsonLd = [
 ---
 
 <BaseLayout
-  title="§ 14a EnWG Rechner 2026/2027 — Netzentgelte sparen nach PLZ | Netzentgelte-Rechner.de"
-  description={`Berechnen Sie kostenlos, welches § 14a EnWG-Modul (1, 2 oder 1+3) für Ihren Netzbetreiber am günstigsten ist — nach Postleitzahl, inkl. Wallbox, Wärmepumpe und Batteriespeicher. Datenstand ${statsData.data_stand}.`}
+  title="Netzentgelte Rechner 2026/2027 (§ 14a EnWG) – Nach PLZ"
+  description={`§ 14a EnWG Netzentgelte sparen: Ø ${Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr mit Modul 1, bis zu 60 % Arbeitspreis sparen mit Modul 2 & 3 — kostenlos nach PLZ berechnen. Datenstand ${statsData.data_stand}.`}
   jsonLd={jsonLd}
 >
   <!-- Hero + Kalkulator above the fold -->
@@ -115,7 +116,7 @@ const jsonLd = [
       {top30.map(({ entry, vnb }) => (
         <li>
           <a
-            href={`/plz/${entry.slug}`}
+            href={`/plz/${entry.slug}/`}
             class="block bg-white border border-slate-200 rounded-lg px-3 py-2.5 hover:border-accent"
           >
             <span class="font-semibold">{entry.plz} {entry.city}</span>
@@ -126,6 +127,7 @@ const jsonLd = [
     </ul>
     <p class="text-sm text-slate-500 mt-4">
       Insgesamt {statsData.plz_count.toLocaleString('de-DE')} PLZ-Gebiete abgedeckt —
+      <a href="/plz/" class="font-semibold text-ink">alle PLZ-Gebiete ansehen</a> oder
       <a href={`#rechner`} class="font-semibold text-ink">direkt oben Ihre PLZ eingeben</a>.
     </p>
   </section>
@@ -138,7 +140,7 @@ const jsonLd = [
       {top20vnb.map((v) => (
         <li>
           <a
-            href={`/netzbetreiber/${v.slug}`}
+            href={`/netzbetreiber/${v.slug}/`}
             class="block bg-white border border-slate-200 rounded-lg px-3 py-2.5 hover:border-accent"
           >
             <span class="font-semibold block truncate">{v.name}</span>
@@ -149,6 +151,35 @@ const jsonLd = [
           </a>
         </li>
       ))}
+    </ul>
+    <p class="text-sm text-slate-500 mt-4">
+      <a href="/netzbetreiber/" class="font-semibold text-ink">Alle {statsData.vnb_count} Netzbetreiber im Verzeichnis →</a>
+    </p>
+  </section>
+
+  <!-- Ratgeber -->
+  <section class="max-w-6xl mx-auto px-4 py-12">
+    <h2 class="text-2xl font-extrabold mb-2">Ratgeber: § 14a EnWG verstehen</h2>
+    <p class="text-sm text-slate-500 mb-6">Wissen kompakt erklärt — mit Beispielrechnungen und Entscheidungshilfe:</p>
+    <ul class="grid gap-4 md:grid-cols-3">
+      <li>
+        <a href="/modul-1-vs-modul-2-vs-modul-3/" class="block bg-white border border-slate-200 rounded-xl p-5 hover:border-accent h-full">
+          <h3 class="font-bold mb-1">Modul 1 vs. Modul 2 vs. Modul 3</h3>
+          <p class="text-sm text-slate-600">Der komplette § 14a-Vergleich mit Break-even-Analyse: Ab welchem Verbrauch lohnt sich welches Modul?</p>
+        </a>
+      </li>
+      <li>
+        <a href="/zeitvariable-netzentgelte-modul-3/" class="block bg-white border border-slate-200 rounded-xl p-5 hover:border-accent h-full">
+          <h3 class="font-bold mb-1">Zeitvariable Netzentgelte (Modul 3)</h3>
+          <p class="text-sm text-slate-600">HT/ST/NT-Zonen, iMSys-Pflicht und die 15 Netzbetreiber mit den günstigsten Niedertarif-Preisen.</p>
+        </a>
+      </li>
+      <li>
+        <a href="/wallbox-waermepumpe-14a-enwg/" class="block bg-white border border-slate-200 rounded-xl p-5 hover:border-accent h-full">
+          <h3 class="font-bold mb-1">Wallbox &amp; Wärmepumpe (§ 14a)</h3>
+          <p class="text-sm text-slate-600">Praxis-Guide für steuerbare Geräte ab 4,2 kW: Dimmung, Anmeldung beim Netzbetreiber, Beispiel-Ersparnis.</p>
+        </a>
+      </li>
     </ul>
   </section>
 
