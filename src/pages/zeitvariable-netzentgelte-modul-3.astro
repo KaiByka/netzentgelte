@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Calculator from '../components/Calculator.astro';
 import { vnbTariffs, statsData } from '../lib/data';
+import { articleLd } from '../lib/schema';
 
 // Top 15 VNBs mit den günstigsten NT-Sätzen (Modul 3), absteigend sortiert
 const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -9,8 +11,8 @@ const topNt = [...vnbTariffs]
   .sort((a, b) => a.m3!.nt_ct - b.m3!.nt_ct)
   .slice(0, 15);
 
-const title = 'Zeitvariable Netzentgelte Modul 3 (§ 14a EnWG) 2026/2027';
-const description = `Modul 3 nach § 14a EnWG: zeitvariable Netzentgelte mit HT/ST/NT-Zonen — NT oft unter 3 ct/kWh. iMSys-Pflicht, Kombination mit Modul 1 und Top-15-Netzbetreiber mit den günstigsten NT-Preisen. Datenstand ${statsData.data_stand}.`;
+const title = 'Modul 3 (§ 14a): Zeitvariable Netzentgelte 2026/27 & Rechner';
+const description = `Modul 3 (§ 14a) 2026/27: zeitvariable Netzentgelte HT/ST/NT — NT oft < 3 ct/kWh brutto, iMSys nötig, Top-15-NT-VNB + gratis Rechner. Stand ${statsData.data_stand}.`;
 
 const faq = [
   {
@@ -54,14 +56,11 @@ const jsonLd = [
       acceptedAnswer: { '@type': 'Answer', text: f.a },
     })),
   },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
+  articleLd({
     headline: title,
     description,
     url: 'https://netzentgelte-rechner.de/zeitvariable-netzentgelte-modul-3/',
-    inLanguage: 'de-DE',
-  },
+  }),
 ];
 ---
 
@@ -79,6 +78,16 @@ const jsonLd = [
         <li>Die NT-Preise liegen bei vielen Netzbetreibern <strong>deutlich unter dem Standard-Arbeitspreis</strong> (Ø {fmt2(statsData.bundesdurchschnitt_arbeitspreis_ct_brutto)} ct/kWh brutto).</li>
         <li>Alle Angaben brutto, Datenstand {statsData.data_stand}, ohne Gewähr.</li>
       </ul>
+    </div>
+
+    <!-- Interaktiver Rechner: direkt unter der Fakten-Box (above the fold) -->
+    <p class="mb-4 text-sm">
+      <a href="#rechner" class="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-accent text-white font-bold hover:bg-accent-dark">
+        ↓ Direkt zum § 14a Rechner — Ihre Ersparnis mit Modul 3 berechnen
+      </a>
+    </p>
+    <div class="mb-8">
+      <Calculator />
     </div>
 
     <h2 class="text-xl font-bold mt-8 mb-3">1. HT, ST und NT — die drei Tarifzonen</h2>
@@ -177,6 +186,8 @@ const jsonLd = [
     <p class="text-sm text-slate-600 mt-8">
       Weiterlesen: <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-ink">Modul 1 vs. 2 vs. 3 im Vergleich</a> ·
       <a href="/wallbox-waermepumpe-14a-enwg/" class="font-semibold text-ink">Wallbox &amp; Wärmepumpe (§ 14a)</a> ·
+      <a href="/14a-enwg-umbau-imsys-steuerbox/" class="font-semibold text-ink">Umbau: iMSys &amp; Steuerbox</a> ·
+      <a href="/waermepumpentarif-vs-14a-enwg/" class="font-semibold text-ink">Wärmepumpentarif vs. § 14a</a> ·
       <a href="/" class="font-semibold text-ink">Kostenloser Rechner</a> ·
       <a href="/methodik/" class="font-semibold text-ink">Methodik &amp; Datenquellen</a>.
     </p>

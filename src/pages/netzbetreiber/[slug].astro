@@ -4,6 +4,7 @@ import Calculator from '../../components/Calculator.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import { vnbBySlug, plzEntries, vnbKeyOf, statsData, builtPlzSlugs } from '../../lib/data';
 import { computeSavings, DEFAULTS, eur, eur0 } from '../../lib/calculator';
+import { PUBLISHER_LD, DATA_UPDATED_ISO } from '../../lib/schema';
 import type { CalculatorInputs, VnbTariff } from '../../lib/types';
 
 export function getStaticPaths() {
@@ -40,16 +41,38 @@ function shortVnbName(name: string): string {
 }
 const shortName = shortVnbName(vnb.name);
 
-// Kompakter <title> (≤ 65 Zeichen) mit „Preisblatt 2026“ + „§ 14a Netzentgelte“
-let title = `${shortName}: Preisblatt 2026 & § 14a Netzentgelte`;
-if (title.length > 65) title = `${shortName}: § 14a Netzentgelte 2026`;
-if (title.length > 65) title = `${shortName}: § 14a Netzentgelte`;
+// CTR-optimierter <title> (≤ 65 Zeichen, eindeutig je VNB): konkrete Modul-1-Ersparnis
+// in €/Jahr + „§ 14a“ + Preisblatt-Periode 2026/27, mit sauberen Fallbacks.
+let title = `${shortName}: ${Math.round(vnb.modul1_eur_brutto)} € § 14a & Preisblatt 2026/27`;
+if (title.length > 65) title = `${shortName}: ${Math.round(vnb.modul1_eur_brutto)} € § 14a Tarife 2026/27`;
+if (title.length > 65) title = `${shortName}: § 14a Netzentgelte 2026/27`;
 if (title.length > 65) {
-  const suffix = ': § 14a Netzentgelte';
+  const suffix = ': § 14a 2026/27';
   title = `${shortName.slice(0, 65 - suffix.length).trimEnd()}${suffix}`;
 }
 
-const description = `Preisblatt 2026 von ${shortName}: Modul 1 ${fmt2(vnb.modul1_eur_brutto)} €/Jahr, Arbeitspreis ${fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh, Modul 2 mit −60 % Arbeitspreis${vnb.m3 && !vnb.m3.is_fallback ? `, Modul 3 NT ${fmt2(vnb.m3.nt_ct)} / ST ${fmt2(vnb.m3.st_ct)} / HT ${fmt2(vnb.m3.ht_ct)} ct/kWh` : ''}. § 14a EnWG — Datenstand ${statsData.data_stand}.`;
+// Meta-Description (Ziel 130–155, hart ≤ 158): Modul 1 €/Jahr, Arbeitspreis ct/kWh,
+// Modul 2 (−60 %) und — falls echtes M3 — NT ct/kWh plus CTA. Bei langem VNB-Namen
+// wird der Name wortweise gekürzt, nie die Zahlen.
+const hasRealM3 = !!(vnb.m3 && !vnb.m3.is_fallback);
+const m3Part = hasRealM3 ? `, Modul 3 NT ${fmt2(vnb.m3!.nt_ct)} ct/kWh` : '';
+const m1Rounded = Math.round(vnb.modul1_eur_brutto).toLocaleString('de-DE');
+function buildDescription(name: string): string {
+  return `${name}: Modul 1 ${m1Rounded} €/Jahr brutto, Arbeitspreis ${fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh, Modul 2 −60 %${m3Part} — jetzt § 14a-Ersparnis berechnen!`;
+}
+let description = buildDescription(shortName);
+if (description.length > 155) {
+  let n = shortName;
+  while (description.length > 155 && n.includes(' ')) {
+    n = n.slice(0, n.lastIndexOf(' '));
+    description = buildDescription(n);
+  }
+}
+if (description.length > 155) {
+  description = `§ 14a EnWG 2026/27: Modul 1 ${m1Rounded} €/Jahr brutto, Arbeitspreis ${fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh, Modul 2 −60 %${m3Part} — Ersparnis berechnen!`;
+}
+if (description.length > 158) description = description.replace(m3Part, '');
+if (description.length > 158) description = description.replace(/ — .*berechnen!$/, '');
 
 // SSR-Beispielrechnung (Wallbox 12.000 km = 2.160 kWh + Wärmepumpe 4.500 kWh = 6.660 kWh/Jahr)
 const exampleInputs: CalculatorInputs = {
@@ -88,6 +111,10 @@ const faq = [
       ? `Für Modul 1+3 gelten bei ${vnb.name}: NT ${fmt2(vnb.m3.nt_ct)} ct/kWh, ST ${fmt2(vnb.m3.st_ct)} ct/kWh, HT ${fmt2(vnb.m3.ht_ct)} ct/kWh (brutto). Die konkreten Zeitfenster je Quartal sind in der Tabelle auf dieser Seite aufgeführt. Voraussetzung ist ein intelligentes Messsystem (iMSys).`
       : `${vnb.name} veröffentlicht derzeit keine eigenen zeitvariablen Tarife (Modul 3) — der Rechner setzt dann typische Richtfaktoren an (NT = 40 %, ST = 100 %, HT = 160 % des Arbeitspreises).`,
   },
+  {
+    q: `Lohnt sich § 14a für Wallbox & Wärmepumpe bei ${vnb.name} (Stromtarife 2026/2027)?`,
+    a: `Ja — mit Wallbox, Wärmepumpe oder Batteriespeicher ab 4,2 kW zahlen Sie bei ${vnb.name} reduzierte Netzentgelte (brutto, Datenstand ${statsData.data_stand}): Modul 1 mit ${fmt2(vnb.modul1_eur_brutto)} €/Jahr Pauschale, Modul 2 mit −60 % Arbeitspreis bei separatem Zähler oder Modul 1+3${hasRealM3 ? ` mit NT ${fmt2(vnb.m3!.nt_ct)} ct/kWh` : ''}. Die Beispielrechnung oben zeigt die Ersparnis für Wallbox (12.000 km) + Wärmepumpe (4.500 kWh) — eigene Werte rechnen Sie im Rechner.`,
+  },
 ];
 
 const jsonLd = [
@@ -119,6 +146,21 @@ const jsonLd = [
   },
   {
     '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `https://netzentgelte-rechner.de/netzbetreiber/${slug}/`,
+    name: title,
+    description,
+    url: `https://netzentgelte-rechner.de/netzbetreiber/${slug}/`,
+    dateModified: DATA_UPDATED_ISO,
+    inLanguage: 'de-DE',
+    publisher: PUBLISHER_LD,
+    about: [
+      { '@type': 'Thing', name: '§ 14a EnWG Netzentgelte' },
+      { '@type': 'Organization', name: vnb.name },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: faq.map((f) => ({
       '@type': 'Question',
@@ -140,7 +182,8 @@ const presetJson = JSON.stringify({ vnb, entry: null });
       <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">{vnb.name}</h1>
       <p class="mt-3 text-slate-600 max-w-3xl text-sm sm:text-base">
         Übersicht aller § 14a EnWG-Netzentgelte von <strong>{vnb.name}</strong> für steuerbare
-        Verbrauchseinrichtungen. Datenstand: {statsData.data_stand}.
+        Verbrauchseinrichtungen wie <strong>Wallbox, Wärmepumpe und Batteriespeicher ab 4,2 kW</strong> —
+        inkl. Stromtarife-Vergleich 2026/2027. Datenstand: {statsData.data_stand}.
         {vnb.is_estimated && (
           <span class="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 align-middle">
             Richtwert (Bundesdurchschnitt)
@@ -352,6 +395,8 @@ const presetJson = JSON.stringify({ vnb, entry: null });
       Weiterführende Ratgeber: <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-ink">Modul 1 vs. 2 vs. 3</a> ·
       <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-ink">Zeitvariable Netzentgelte (Modul 3)</a> ·
       <a href="/wallbox-waermepumpe-14a-enwg/" class="font-semibold text-ink">Wallbox &amp; Wärmepumpe</a> ·
+      <a href="/14a-enwg-umbau-imsys-steuerbox/" class="font-semibold text-ink">Umbau: iMSys &amp; Steuerbox</a> ·
+      <a href="/waermepumpentarif-vs-14a-enwg/" class="font-semibold text-ink">Wärmepumpentarif vs. § 14a</a> ·
       <a href="/" class="font-semibold text-ink">Rechner auf der Startseite</a>.
     </p>
   </section>

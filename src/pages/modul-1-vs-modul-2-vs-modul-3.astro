@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { statsData } from '../lib/data';
 import { DEFAULTS } from '../lib/calculator';
+import { articleLd } from '../lib/schema';
 
 const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
@@ -13,7 +14,7 @@ const fixedZ2 = DEFAULTS.msb_z2 + DEFAULTS.grundpreis_z2;
 const breakevenKwh = (fixedZ2 * 100) / (apAvg * 0.6);
 
 const title = 'Modul 1 vs. 2 vs. 3 (§ 14a EnWG) — Vergleich 2026/2027';
-const description = `Welches § 14a-Modul lohnt sich? Modul 1 (Pauschale, Ø ${Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr), Modul 2 (−60 % Arbeitspreis, Break-even ab ca. ${fmt0(breakevenKwh)} kWh) oder Modul 1+3? Entscheidungshilfe mit Zählerkosten. Datenstand ${statsData.data_stand}.`;
+const description = `Modul 1 vs. 2 vs. 3 (§ 14a) 2026/27: Ø ${Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr Pauschale brutto, Modul 2 −60 % AP ab ~${fmt0(breakevenKwh)} kWh, Modul 1+3 — inkl. Break-even.`;
 
 const faq = [
   {
@@ -57,14 +58,11 @@ const jsonLd = [
       acceptedAnswer: { '@type': 'Answer', text: f.a },
     })),
   },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
+  articleLd({
     headline: title,
     description,
     url: 'https://netzentgelte-rechner.de/modul-1-vs-modul-2-vs-modul-3/',
-    inLanguage: 'de-DE',
-  },
+  }),
 ];
 ---
 
@@ -191,6 +189,8 @@ const jsonLd = [
     <p class="text-sm text-slate-600 mt-8">
       Weiterlesen: <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-ink">Zeitvariable Netzentgelte (Modul 3)</a> ·
       <a href="/wallbox-waermepumpe-14a-enwg/" class="font-semibold text-ink">Wallbox &amp; Wärmepumpe (§ 14a)</a> ·
+      <a href="/14a-enwg-umbau-imsys-steuerbox/" class="font-semibold text-ink">Umbau: iMSys &amp; Steuerbox</a> ·
+      <a href="/waermepumpentarif-vs-14a-enwg/" class="font-semibold text-ink">Wärmepumpentarif vs. § 14a</a> ·
       <a href="/" class="font-semibold text-ink">Kostenloser Rechner</a> ·
       <a href="/methodik/" class="font-semibold text-ink">Methodik &amp; Datenquellen</a>.
     </p>

@@ -21,8 +21,8 @@ const states = [...byState.keys()].sort((a, b) => a.localeCompare(b, 'de-DE'));
 
 const vnbNameOf = (e: PlzEntry) => (e.primary_vnb_bdew ? vnbByKey.get(e.primary_vnb_bdew)?.name ?? null : null);
 
-const title = `Alle ${entries.length} PLZ-Gebiete: § 14a Netzentgelte nach Postleitzahl`;
-const description = `Alle ${entries.length} PLZ-Gebiete mit Netzbetreiber und § 14a EnWG-Netzentgelten (Modul 1, 2, 3) im Überblick — gruppiert nach Bundesland. Geben Sie auf der Startseite Ihre PLZ ein. Datenstand ${statsData.data_stand}.`;
+const title = `Alle ${entries.length.toLocaleString('de-DE')} PLZ-Gebiete: § 14a Netzentgelte 2026/27`;
+const description = `Alle ${entries.length.toLocaleString('de-DE')} PLZ-Gebiete mit VNB & § 14a-Tarifen (Modul 1/2/3) nach Bundesland — PLZ eingeben & Ersparnis rechnen. Stand ${statsData.data_stand}.`;
 
 const jsonLd = [
   {

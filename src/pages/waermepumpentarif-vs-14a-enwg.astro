@@ -1,0 +1,233 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData } from '../lib/data';
+import { computeSavings, DEFAULTS, eur } from '../lib/calculator';
+import { articleLd, breadcrumbLd, DATE_PUBLISHED_GUIDES_2026_ISO } from '../lib/schema';
+import type { CalculatorInputs, VnbTariff } from '../lib/types';
+
+const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
+
+// Bundesdurchschnitt als unverbindliche Modellrechnung (Richtwert), wie im Wallbox-Guide
+const avgVnb: VnbTariff = {
+  bdew_code: null,
+  vnb_id: 'bundesdurchschnitt',
+  name: 'Bundesdurchschnitt',
+  slug: '',
+  homepage: null,
+  preisblatt_url: null,
+  data_stand: statsData.data_stand,
+  is_estimated: true,
+  modul1_eur_brutto: statsData.bundesdurchschnitt_modul1_eur_brutto,
+  arbeitspreis_ct_brutto: statsData.bundesdurchschnitt_arbeitspreis_ct_brutto,
+  grundpreis_eur_brutto: null,
+  m3: null,
+};
+
+function wpExample(kwh: number, separaterZaehler: boolean) {
+  const inputs: CalculatorInputs = {
+    plz: null,
+    vnbKey: 'bundesdurchschnitt',
+    devices: { wallbox: false, wallbox_km: 12000, waermepumpe: true, waermepumpe_kwh: kwh, speicher: false },
+    strompreis_ct: DEFAULTS.strompreis_ct,
+    separaterZaehler,
+    einbaukosten_z2: DEFAULTS.einbaukosten_z2,
+    msb_z2: DEFAULTS.msb_z2,
+    grundpreis_z2: DEFAULTS.grundpreis_z2,
+    msb_steuerbox: DEFAULTS.msb_steuerbox,
+    nt_anteil_prozent: null,
+  };
+  return computeSavings(inputs, avgVnb);
+}
+
+// Szenarien: Wärmepumpe allein, 3.000 / 4.500 / 7.000 kWh/Jahr — ohne und mit vorhandenem 2. Zähler
+const scenarios = [3000, 4500, 7000].map((kwh) => ({
+  kwh,
+  ohneZ2: wpExample(kwh, false),
+  mitZ2: wpExample(kwh, true),
+}));
+
+const title = 'Wärmepumpentarif vs. § 14a EnWG: Was lohnt sich 2026/27?';
+const description = `Wärmepumpentarif (2. Zähler, günstiger Arbeitspreis) vs. § 14a Modul 1/2/1+3: Beispielrechnung 3.000–7.000 kWh (Ø) & Entscheidungstabelle. Stand ${statsData.data_stand}.`;
+
+const faq = [
+  {
+    q: 'Was ist ein Wärmepumpentarif (Wärmepumpenstrom)?',
+    a: 'Ein Wärmepumpentarif ist ein Stromliefervertrag für eine Wärmepumpe mit einem eigenen, separaten Zähler (2. Zählpunkt). Dafür erhalten Sie beim Lieferanten einen günstigeren Arbeitspreis (typisch ca. 20–28 ct/kWh brutto statt des Haushaltsstrompreises) gegen einen etwas höheren Grundpreis — oft mit Mindestabnahme oder Laufzeit. Rechtlich ist das ein Liefervertrag, keine Netzentgelt-Regelung.',
+  },
+  {
+    q: 'Kann ich Wärmepumpentarif und § 14a kombinieren?',
+    a: 'Ja — oft greifen beide sogar Hand in Hand: Bei vielen aktuellen Wärmepumpentarifen kalkuliert der Stromlieferant den § 14a-Modul-2-Rabatt (−60 % Netzentgelt-Arbeitspreis am separaten Zähler) bereits in den ausgewiesenen Arbeitspreis ein. Achten Sie daher im Tarifblatt darauf, ob § 14a Modul 2 bereits enthalten ist, damit Sie die Netzentgelt-Ersparnis nicht doppelt rechnen.',
+  },
+  {
+    q: 'Wärmepumpentarif vs. § 14a Modul 1 — was lohnt sich wann?',
+    a: 'Modul 1 zahlt eine feste Pauschale (Ø ' + Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto) + ' €/Jahr brutto) unabhängig vom Verbrauch — ohne separaten Zähler. Ein Wärmepumpentarif mit Modul 2 lohnt sich dagegen erst ab mittlerem bis hohem WP-Verbrauch, weil die 60-%-Reduzierung (und ggf. ein günstigerer Lieferpreis) die Kosten des 2. Zählers übersteigen muss. Die Beispielrechnung oben zeigt die Netzentgelt-Zahlen für 3.000, 4.500 und 7.000 kWh.',
+  },
+  {
+    q: 'Brauche ich für § 14a Modul 2 ebenfalls iMSys und Steuerbox?',
+    a: 'Ja. Alle § 14a EnWG-Module (Modul 1, Modul 2 und Modul 3) setzen die Steuerbarkeit der Wärmepumpe voraus (iMSys + Steuerbox; siehe Ratgeber „Umbau: iMSys & Steuerbox“). Modul 2 erfordert zusätzlich einen separaten Zähler (2. Zählpunkt), über den auch ein separater Wärmepumpentarif abgerechnet werden kann.',
+  },
+  {
+    q: 'Sind die Beispielzahlen verbindlich?',
+    a: 'Nein — es sind unverbindliche Modellrechnungen mit Bundesdurchschnitt (brutto, inkl. 19 % USt, Datenstand ' + statsData.data_stand + '). Verbindlich sind das Preisblatt Ihres Netzbetreibers und Ihr Liefervertrag. Exakte Netzentgelte für Ihre PLZ liefert der Rechner auf der Startseite.',
+  },
+];
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: 'Startseite', path: '/' },
+    { name: 'Wärmepumpentarif vs. § 14a', path: '/waermepumpentarif-vs-14a-enwg/' },
+  ]),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  articleLd({
+    headline: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/waermepumpentarif-vs-14a-enwg/',
+    datePublished: DATE_PUBLISHED_GUIDES_2026_ISO,
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/waermepumpentarif-vs-14a-enwg/" jsonLd={jsonLd}>
+  <article class="max-w-4xl mx-auto px-4 py-12">
+    <h1 class="text-3xl font-extrabold mb-6">Wärmepumpentarif vs. § 14a EnWG — was lohnt sich 2026/2027?</h1>
+
+    <!-- Fakten-Box (AI Overviews / GEO) -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 mb-8 text-sm sm:text-base leading-relaxed">
+      <p class="font-bold mb-2">Das Wichtigste in Kürze</p>
+      <ul class="list-disc pl-5 space-y-1 text-slate-700">
+        <li><strong>Wärmepumpentarif</strong> = Stromliefervertrag mit <strong>separatem Zähler (2. Zählpunkt)</strong>: günstigerer Arbeitspreis (ca. 20–28 ct/kWh brutto) gegen höheren Grundpreis.</li>
+        <li><strong>§ 14a EnWG</strong> reduziert das <em>Netzentgelt</em>: Modul 1 (Pauschale, Ø {Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr brutto), Modul 2 (−60 % Arbeitspreis am 2. Zähler), Modul 1+3 (Pauschale + NT/ST/HT).</li>
+        <li><strong>Wichtig (kein Doppelzählen):</strong> Bei vielen Wärmepumpentarifen ist der <strong>§ 14a-Modul-2-Rabatt bereits im Arbeitspreis eingerechnet</strong> — prüfen Sie im Vertrag, ob der Tarif mit oder ohne § 14a kalkuliert ist.</li>
+        <li>Alle § 14a-Module (1, 2 und 3) setzen <strong>Steuerbarkeit (iMSys + Steuerbox)</strong> voraus; Modul 2 und ein separater Wärmepumpentarif brauchen <strong>zusätzlich</strong> den <strong>2. Zähler</strong>.</li>
+        <li>Alle Angaben brutto (inkl. 19 % USt), Datenstand {statsData.data_stand}, ohne Gewähr.</li>
+      </ul>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">1. Zwei verschiedene Hebel: Lieferpreis vs. Netzentgelt</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Der <strong>Wärmepumpentarif</strong> senkt den <em>Arbeitspreis Ihres Stromlieferanten</em> — er braucht einen
+      eigenen Zähler für die Wärmepumpe und ist ein normaler Liefervertrag (oft mit Mindestabnahme). Die
+      <strong>§ 14a EnWG-Module</strong> senken dagegen das <em>Netzentgelt</em>, das jeder Netzkunde zahlt:
+      Modul 1 als jährliche Pauschale, Modul 2 als −60 % auf den Netzentgelt-Arbeitspreis am separaten Zähler,
+      Modul 1+3 zusätzlich mit zeitvariablen NT/ST/HT-Preisen. Beide Hebel lassen sich kombinieren.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">2. Beispielrechnung (Bundesdurchschnitt, brutto, unverbindlich)</h2>
+    <p class="text-sm text-slate-700 mb-4">
+      Annahme: Nur Wärmepumpe (kein Wallbox-Verbrauch), Ø-Arbeitspreis Netzentgelt
+      {fmt2(statsData.bundesdurchschnitt_arbeitspreis_ct_brutto)} ct/kWh brutto, Ø-Modul-1-Pauschale
+      {fmt2(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr, Steuerbox {DEFAULTS.msb_steuerbox} €/Jahr,
+      2. Zähler (falls nötig): einmalig {DEFAULTS.einbaukosten_z2} € + {DEFAULTS.msb_z2 + DEFAULTS.grundpreis_z2} €/Jahr.
+      Ersparnis ggü. „Ohne § 14a“ in €/Jahr brutto:
+    </p>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">WP-Verbrauch</th>
+            <th class="p-3 font-bold text-right">Modul 1 (1 J)</th>
+            <th class="p-3 font-bold text-right">Modul 2 ohne 2. Zähler (1 J / 10 J)</th>
+            <th class="p-3 font-bold text-right">Modul 2 mit 2. Zähler (1 J / 10 J)</th>
+            <th class="p-3 font-bold text-right">Modul 1+3 (1 J / 10 J)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {scenarios.map((s) => (
+            <tr>
+              <td class="p-3 font-semibold whitespace-nowrap">{fmt0(s.kwh)} kWh/Jahr</td>
+              <td class={`p-3 text-right whitespace-nowrap ${s.ohneZ2.modul1.y1 > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>{eur(s.ohneZ2.modul1.y1)}</td>
+              <td class={`p-3 text-right whitespace-nowrap ${s.ohneZ2.modul2.y1 > 0 ? 'text-emerald-700' : 'text-slate-500'}`}>{eur(s.ohneZ2.modul2.y1)} / {eur(s.ohneZ2.modul2.y10)}</td>
+              <td class={`p-3 text-right whitespace-nowrap ${s.mitZ2.modul2.y1 > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>{eur(s.mitZ2.modul2.y1)} / {eur(s.mitZ2.modul2.y10)}</td>
+              <td class={`p-3 text-right whitespace-nowrap ${s.ohneZ2.modul13.y1 > 0 ? 'text-emerald-700' : 'text-slate-500'}`}>{eur(s.ohneZ2.modul13.y1)} / {eur(s.ohneZ2.modul13.y10)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">
+      Unverbindliche Modellrechnung mit Bundesdurchschnitt (Richtwert), brutto, Datenstand {statsData.data_stand}.
+      „Mit 2. Zähler“ = bereits vorhandener separater WP-Zähler (dann entfällt Einbau + laufende Zählerkosten und
+      Sie können zusätzlich einen Wärmepumpentarif Ihres Lieferanten kombinieren). Exakte Werte für Ihren
+      Netzbetreiber rechnet der <a href="/" class="font-semibold text-ink">Rechner nach PLZ</a>.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">3. Entscheidungstabelle: Wärmepumpentarif oder § 14a?</h2>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Ihre Situation</th>
+            <th class="p-3 font-bold">Empfohlene Option</th>
+            <th class="p-3 font-bold">Warum</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr>
+            <td class="p-3">WP-Verbrauch gering (bis ~3.000 kWh/Jahr), kein 2. Zähler</td>
+            <td class="p-3 font-semibold">§ 14a Modul 1 (+ ggf. Wärmepumpentarif später)</td>
+            <td class="p-3">Pauschale ist unabhängig vom Verbrauch; 2.-Zähler-Kosten würden Modul 2 auffressen</td>
+          </tr>
+          <tr>
+            <td class="p-3">WP-Verbrauch hoch (ab ~4.500–7.000 kWh/Jahr)</td>
+            <td class="p-3 font-semibold">§ 14a Modul 2 (2. Zähler) + Wärmepumpentarif des Lieferanten</td>
+            <td class="p-3">−60 % Netzentgelt-Arbeitspreis skaliert mit kWh; günstiger Lieferpreis kommt on top</td>
+          </tr>
+          <tr>
+            <td class="p-3">WP läuft flexibel (pufferfähig, Nachtbetrieb)</td>
+            <td class="p-3 font-semibold">§ 14a Modul 1+3 (iMSys + Steuerbox)</td>
+            <td class="p-3">Pauschale + NT-Preis nachts (siehe <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-accent-dark">Modul 3</a>)</td>
+          </tr>
+          <tr>
+            <td class="p-3">Bereits separater WP-Zähler vorhanden</td>
+            <td class="p-3 font-semibold">§ 14a Modul 2 + Wärmepumpentarif kombinieren</td>
+            <td class="p-3">keine Umbaukosten; beide Rabatte greifen sofort</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">4. Was der Wärmepumpentarif bei Ihrem Lieferanten wirklich spart</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Vergleichen Sie im Tarifrechner Ihres Lieferanten: Arbeitspreis WP-Tarif (z. B. 24 ct/kWh brutto) gegen
+      Haushaltsstrompreis (z. B. 32 ct/kWh) — bei 4.500 kWh/Jahr sind das ca. 360 €/Jahr brutto Unterschied, abzüglich
+      des Grundpreises für den zweiten Zählpunkt (typisch ca. 100–200 €/Jahr). <strong>Achtung vor Doppelzählung:</strong>
+      Viele Stromanbieter preisen die § 14a-Modul-2-Reduzierung (−60 % Netzentgelt) bereits in ihren
+      Wärmepumpentarif ein — die obige § 14a-Ersparnis kommt also nur dann <em>zusätzlich</em> hinzu, wenn Ihr
+      Liefervertrag den unreduzierten Netzentgelt-Anteil zugrunde legt. Achten Sie auf Mindestabnahme, Laufzeit und
+      Preisgarantie; verbindlich sind Ihr Liefervertrag und das Preisblatt Ihres Netzbetreibers.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">5. FAQ</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="text-sm text-slate-600 mt-8">
+      Weiterlesen: <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-ink">Modul 1 vs. 2 vs. 3 mit Break-even</a> ·
+      <a href="/14a-enwg-umbau-imsys-steuerbox/" class="font-semibold text-ink">Umbau: iMSys &amp; Steuerbox</a> ·
+      <a href="/wallbox-waermepumpe-14a-enwg/" class="font-semibold text-ink">Wallbox &amp; Wärmepumpe (§ 14a)</a> ·
+      <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-ink">Zeitvariable Netzentgelte (Modul 3)</a> ·
+      <a href="/" class="font-semibold text-ink">Kostenloser Rechner</a> ·
+      <a href="/methodik/" class="font-semibold text-ink">Methodik &amp; Datenquellen</a>.
+    </p>
+    <p class="text-xs text-slate-400 mt-4">
+      Alle Angaben sind unverbindliche Modellrechnungen (brutto, inkl. 19 % USt), Datenstand {statsData.data_stand},
+      ohne Gewähr. Verbindlich sind ausschließlich das Preisblatt Ihres Netzbetreibers sowie Ihre Verträge mit
+      Netzbetreiber, Messstellenbetreiber und Stromlieferant.
+    </p>
+  </article>
+</BaseLayout>

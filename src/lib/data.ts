@@ -57,8 +57,10 @@ export function topVnbs(n: number): VnbTariff[] {
 }
 
 export function maxPlzPages(): number {
-  const v = Number(process.env.MAX_PLZ_PAGES ?? 500);
-  return Number.isFinite(v) && v > 0 ? Math.floor(v) : 500;
+  // Default 1500: top-plz-slugs.json enthält 1.858 priorisierte Slugs; 82 % der
+  // GSC-PLZ-Abfragen lagen außerhalb der Top 500. Override via MAX_PLZ_PAGES.
+  const v = Number(process.env.MAX_PLZ_PAGES ?? 1500);
+  return Number.isFinite(v) && v > 0 ? Math.floor(v) : 1500;
 }
 
 /** Slugovi PLZ stranica koje će stvarno biti izbuildane (za interne linkove) */

@@ -42,7 +42,9 @@ non-binding — the local grid operator's price sheet prevails.
 - `https://netzentgelte-rechner.de/netzbetreiber/` — Verzeichnis aller Netzbetreiber / directory of all grid operators
 - `https://netzentgelte-rechner.de/netzbetreiber/{slug}/` — VNB-Seiten mit Preisblatt & Rechner, z. B. `/netzbetreiber/swm-infrastruktur-gmbh-co-kg-7248/` / grid-operator pages
 - `https://netzentgelte-rechner.de/modul-1-vs-modul-2-vs-modul-3/` — Ratgeber: Modul-Vergleich mit Break-even / guide: module comparison with break-even
-- `https://netzentgelte-rechner.de/zeitvariable-netzentgelte-modul-3/` — Ratgeber: zeitvariable Netzentgelte HT/ST/NT / guide: time-variable grid tariffs
+- `https://netzentgelte-rechner.de/zeitvariable-netzentgelte-modul-3/` — Ratgeber: zeitvariable Netzentgelte HT/ST/NT inkl. Rechner / guide: time-variable grid tariffs incl. calculator
 - `https://netzentgelte-rechner.de/wallbox-waermepumpe-14a-enwg/` — Ratgeber: Wallbox, Wärmepumpe & Speicher / guide: wallbox, heat pump & storage
+- `https://netzentgelte-rechner.de/14a-enwg-umbau-imsys-steuerbox/` — Ratgeber: § 14a-Umbau (iMSys/Smart Meter, Steuerbox, Kosten, EFH & WEG) / guide: § 14a retrofit (iMSys, control box, costs, single-family & condo)
+- `https://netzentgelte-rechner.de/waermepumpentarif-vs-14a-enwg/` — Ratgeber: Wärmepumpentarif vs. § 14a mit Beispielrechnung / guide: heat-pump tariff vs. § 14a with worked example
 - `https://netzentgelte-rechner.de/methodik/` — Methodik & Datenquellen / methodology & data sources
 - `https://netzentgelte-rechner.de/impressum/`, `/datenschutz/` — rechtliche Seiten / legal pages (noindex)

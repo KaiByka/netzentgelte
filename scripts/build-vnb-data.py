@@ -6,7 +6,9 @@ Quellen (alle öffentlich, mit lokalem Cache in scripts/.cache/):
   1. OpenPLZ API   — alle deutschen PLZ + Ortsnamensliste je Bundesland
                      https://openplzapi.org/de/FederalStates/{01..16}/Localities
   2. Par14a-Database (github.com/the78mole/Par14a-Database)
-                     data/vnb.csv, data/2026/preisblatt.csv, data/2026/m3_zeitfenster.csv
+                     data/vnb.csv, data/{jahr}/preisblatt.csv, data/{jahr}/m3_zeitfenster.csv
+                     — Jahr 2027 wird zuerst versucht und pro VNB bevorzugt,
+                       ohne 2027-Zeile gilt die 2026-Zeile (nie erfundene Preise).
   3. Optional: vnbdigital-API (Paket `vnbdigital-client`, API-Key via
      Umgebungsvariable VNBDIGITAL_API_KEY) für PLZ -> VNB-Mapping.
      Ohne Key: kuratierte Stadt-Map + Orts-Match + Bundesland-Fallback.
@@ -509,33 +511,75 @@ def build_plz_map(sample: bool) -> list[dict]:
 # Schritt 2: Par14a-Database — VNB + Tarife
 # ---------------------------------------------------------------------------
 
+def fetch_year_csv(year: int) -> tuple[list[dict], list[dict]] | None:
+    """
+    Holt preisblatt.csv + m3_zeitfenster.csv für ein Jahr aus der Par14a-Database.
+    Liefert None, wenn das Jahr (noch) nicht existiert (404) oder das Netz nicht
+    erreichbar ist — der Aufrufer fällt dann auf das Vorjahr zurück. Nichts wird
+    erfunden: Es werden ausschließlich wirklich geladene Zeilen verwendet.
+    """
+    try:
+        pb_rows = parse_csv(fetch_text(PAR14A_RAW.format(path=f"{year}/preisblatt.csv"), f"par14a_preisblatt_{year}.csv"))
+    except requests.exceptions.RequestException:
+        return None
+    try:
+        zf_rows = parse_csv(fetch_text(PAR14A_RAW.format(path=f"{year}/m3_zeitfenster.csv"), f"par14a_m3_{year}.csv"))
+    except requests.exceptions.RequestException:
+        zf_rows = []
+    return pb_rows, zf_rows
+
+
 def build_tariffs() -> tuple[list[dict], dict[str, dict]]:
     vnb_rows = parse_csv(fetch_text(PAR14A_RAW.format(path="vnb.csv"), "par14a_vnb.csv"))
-    pb_rows = parse_csv(fetch_text(PAR14A_RAW.format(path="2026/preisblatt.csv"), "par14a_preisblatt_2026.csv"))
-    zf_rows = parse_csv(fetch_text(PAR14A_RAW.format(path="2026/m3_zeitfenster.csv"), "par14a_m3_2026.csv"))
 
-    pb_by_vnb: dict[str, dict] = {}
-    for r in pb_rows:
-        if r["jahr"] == "2026":
-            pb_by_vnb[r["vnb_id"]] = r
+    # 2027 zuerst versuchen (zukünftige Periode), pro VNB bevorzugen; je VNB ohne
+    # 2027-Zeile gilt die 2026-Zeile (Fallback). Offline/404: nur gecachte 2026-Daten.
+    years: list[int] = [2027, 2026]
+    fetched: dict[int, tuple[list[dict], list[dict]] | None] = {}
+    for y in years:
+        data = fetch_year_csv(y)
+        if data is not None:
+            fetched[y] = data
+            print(f"[par14a] Jahr {y}: {len(data[0])} Preisblatt-Zeilen, {len(data[1])} Zeitfenster-Zeilen")
+        else:
+            print(f"[par14a] Jahr {y}: nicht verfügbar (404/offline) — Fallback auf Vorjahr")
+    if not fetched:
+        raise RuntimeError("Weder 2027 noch 2026 Preisblatt-Daten verfügbar (offline ohne Cache?)")
 
-    zf_by_vnb: dict[str, list[dict]] = defaultdict(list)
-    for r in zf_rows:
-        if r["jahr"] != "2026":
-            continue
-        q = int(r["quartal"])
-        for stufe in ("ht", "nt"):
-            pr = parse_range(r.get(stufe, ""))
-            if pr:
-                zf_by_vnb[r["vnb_id"]].append(
-                    {"quartal": q, "stufe": stufe.upper(), "von": pr[0], "bis": pr[1]}
-                )
+    # Globalen Datenstand auf das neueste tatsächlich geladene Jahr setzen
+    # (offline/404 bleibt es bei 2026/2027 aus dem Cache).
+    global DATA_STAND
+    max_year = max(fetched)
+    DATA_STAND = f"{max_year}/{max_year + 1}"
+
+    # Pro VNB: neueste verfügbare Zeile gewinnt (2027 überschreibt 2026)
+    pb_by_vnb: dict[str, tuple[dict, int]] = {}
+    zf_by_vnb: dict[str, tuple[list[dict], int]] = defaultdict(lambda: ([], 2026))
+    for y in sorted(fetched):  # 2026 zuerst, dann 2027 überschreibt
+        pb_rows, zf_rows = fetched[y]
+        for r in pb_rows:
+            if r.get("jahr") == str(y):
+                pb_by_vnb[r["vnb_id"]] = (r, y)
+        zf_acc: dict[str, list[dict]] = defaultdict(list)
+        for r in zf_rows:
+            if r.get("jahr") != str(y):
+                continue
+            q = int(r["quartal"])
+            for stufe in ("ht", "nt"):
+                pr = parse_range(r.get(stufe, ""))
+                if pr:
+                    zf_acc[r["vnb_id"]].append(
+                        {"quartal": q, "stufe": stufe.upper(), "von": pr[0], "bis": pr[1]}
+                    )
+        for vid, lst in zf_acc.items():
+            zf_by_vnb[vid] = (lst, y)
 
     tariffs = []
     vnb_index: dict[str, dict] = {}
     for v in vnb_rows:
         vid = v["vnb_id"].strip()
-        pb = pb_by_vnb.get(vid)
+        pb_entry = pb_by_vnb.get(vid)
+        pb, pb_year = pb_entry if pb_entry else (None, 2026)
         name = v["name"].strip()
         bdew = (v.get("bdew_code") or "").strip() or None
         slug = f"{slugify(name)}-{vid}"
@@ -554,11 +598,13 @@ def build_tariffs() -> tuple[list[dict], dict[str, dict]]:
 
         m3 = None
         if nt is not None and st is not None and ht is not None:
+            zf_entry = zf_by_vnb.get(vid)
+            zeitfenster = sorted(zf_entry[0], key=lambda z: (z["quartal"], z["von"])) if zf_entry else []
             m3 = {
                 "nt_ct": round(nt * VAT, 2),
                 "st_ct": round(st * VAT, 2),
                 "ht_ct": round(ht * VAT, 2),
-                "zeitfenster": sorted(zf_by_vnb.get(vid, []), key=lambda z: (z["quartal"], z["von"])),
+                "zeitfenster": zeitfenster,
                 "is_fallback": False,
             }
 
@@ -569,7 +615,8 @@ def build_tariffs() -> tuple[list[dict], dict[str, dict]]:
             "slug": slug,
             "homepage": (v.get("website") or "").strip() or None,
             "preisblatt_url": (pb["preisblatt_url"].strip() if pb and pb.get("preisblatt_url") else None),
-            "data_stand": DATA_STAND,
+            # Datenstand je VNB = Jahr des verwendeten Preisblatts (2027 bevorzugt, 2026 Fallback)
+            "data_stand": f"{pb_year}/{pb_year + 1}" if pb else DATA_STAND,
             "is_estimated": is_estimated,
             "modul1_eur_brutto": modul1,
             "arbeitspreis_ct_brutto": ap,

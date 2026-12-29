@@ -30,19 +30,29 @@ export function initCalculator(): void {
   // wird erst bei focus/input lazy geladen — als Ziffer-Shard (plz-{0..9}.json), wenn
   // die Eingabe mit einer Ziffer beginnt, sonst als volle plz-map.json.
   let presetVnb: VnbTariff | null = null;
+  let presetVnbSecondary: VnbTariff | null = null;
   let presetEntry: PlzEntry | null = null;
   const presetEl = document.getElementById('calc-preset-data');
   if (presetEl?.textContent) {
     try {
-      const p = JSON.parse(presetEl.textContent) as { vnb?: VnbTariff | null; entry?: PlzEntry | null };
+      const p = JSON.parse(presetEl.textContent) as {
+        vnb?: VnbTariff | null;
+        vnbSecondary?: VnbTariff | null;
+        entry?: PlzEntry | null;
+      };
       presetVnb = p.vnb ?? null;
+      presetVnbSecondary = p.vnbSecondary ?? null;
       presetEntry = p.entry ?? null;
     } catch {
       presetVnb = null;
+      presetVnbSecondary = null;
       presetEntry = null;
     }
   }
+  // Primären UND sekundären VNB direkt registrieren, damit PLZ-Seiten mit zwei
+  // Netzbetreibern sofort per vnb-select wechseln können (ohne Netzwerk-Fetch).
   if (presetVnb) tariffByKey.set(keyOf(presetVnb), presetVnb);
+  if (presetVnbSecondary) tariffByKey.set(keyOf(presetVnbSecondary), presetVnbSecondary);
   if (presetEntry) plzMap = [presetEntry];
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {

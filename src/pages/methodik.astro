@@ -1,12 +1,36 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { statsData } from '../lib/data';
+import { breadcrumbLd, DATA_UPDATED_ISO, PUBLISHER_LD } from '../lib/schema';
+
+const title = 'Methodik & Datenquellen | Netzentgelte-Rechner.de';
+const description = `Methodik: Formeln für § 14a Modul 1/2/3, Zählerkosten & Datenquellen (Par14a-Database, BNetzA, OpenPLZ). Alle Angaben brutto, ohne Gewähr.`;
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: 'Startseite', path: '/' },
+    { name: 'Methodik & Datenquellen', path: '/methodik/' },
+  ]),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': 'https://netzentgelte-rechner.de/methodik/',
+    name: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/methodik/',
+    dateModified: DATA_UPDATED_ISO,
+    inLanguage: 'de-DE',
+    publisher: PUBLISHER_LD,
+    about: { '@type': 'Thing', name: '§ 14a EnWG Netzentgelte Methodik' },
+  },
+];
 ---
 
 <BaseLayout
-  title="Methodik & Datenquellen | Netzentgelte-Rechner.de"
-  description="Transparente Erklärung, wie der § 14a EnWG-Rechner rechnet: Formeln für Modul 1, Modul 2 und Modul 1+3 sowie die Datenquellen (BNetzA, vnbdigital, OpenPLZ, Par14a-Database)."
-  canonical="/methodik"
+  title={title}
+  description={description}
+  canonical="/methodik/"
+  jsonLd={jsonLd}
 >
   <section class="max-w-3xl mx-auto px-4 py-12">
     <h1 class="text-3xl font-extrabold mb-6">Methodik &amp; Datenquellen</h1>

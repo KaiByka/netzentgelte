@@ -67,17 +67,27 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         wait_for_update: 2000,
       });
     </script>
-    <!-- Google Tag Manager -->
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WFW7B2LN"></script>
+    <!-- Google Tag Manager: gtm.start-Event pushen + gtm.js asynchron laden.
+         window.dataLayer und gtag() werden NICHT erneut initialisiert — sie kommen
+         aus dem Consent-Mode-v2-Skript oben (gtag('consent', 'update', ...) im
+         Cookie-Banner bleibt damit verfügbar). -->
     <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
+      window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
     </script>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WFW7B2LN"></script>
     {jsonLdArr.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
     <slot name="head" />
   </head>
   <body class="min-h-screen flex flex-col">
+    <!-- Google Tag Manager (noscript): Standard-Fallback direkt nach <body> -->
+    <noscript>
+      <iframe
+        src="https://www.googletagmanager.com/ns.html?id=GTM-WFW7B2LN"
+        height="0"
+        width="0"
+        style="display:none;visibility:hidden"
+      ></iframe>
+    </noscript>
     <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
       <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
         <a href="/" class="flex items-center gap-2 font-extrabold text-lg text-ink">
@@ -87,13 +97,42 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           </svg>
           <span>Netzentgelte-<span class="text-accent">Rechner</span>.de</span>
         </a>
-        <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
-          <a href="/" class="hover:text-ink">Rechner</a>
-          <a href="/plz/" class="hover:text-ink">Städte &amp; PLZ</a>
-          <a href="/netzbetreiber/" class="hover:text-ink">Netzbetreiber</a>
-          <a href="/methodik/" class="hover:text-ink">Methodik</a>
-          <a href="/impressum/" class="hover:text-ink">Impressum</a>
-        </nav>
+        <div class="flex items-center gap-1">
+          <!-- Mobile Navigation: zero-JS via <details> (ab md ausgeblendet).
+               Absolut positioniertes Menü -> kein Layout-Shift (Header bleibt h-16). -->
+          <details id="mobile-nav" class="md:hidden relative">
+            <summary
+              class="list-none flex items-center justify-center min-h-[44px] min-w-[44px] px-2 rounded-lg cursor-pointer text-ink hover:bg-slate-100 select-none"
+              aria-label="Navigation öffnen"
+              aria-expanded="false"
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </summary>
+            <nav
+              class="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-lg p-2 flex flex-col z-50"
+              aria-label="Mobile Navigation"
+            >
+              <a href="/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Rechner</a>
+              <a href="/plz/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Städte &amp; PLZ</a>
+              <a href="/netzbetreiber/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Netzbetreiber</a>
+              <a href="/modul-1-vs-modul-2-vs-modul-3/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Modul-Vergleich</a>
+              <a href="/zeitvariable-netzentgelte-modul-3/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Modul 3 (zeitvariable Netzentgelte)</a>
+              <a href="/wallbox-waermepumpe-14a-enwg/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Wallbox &amp; Wärmepumpe (§ 14a)</a>
+              <a href="/14a-enwg-umbau-imsys-steuerbox/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Umbau &amp; iMSys/Steuerbox</a>
+              <a href="/waermepumpentarif-vs-14a-enwg/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Wärmepumpentarif vs. § 14a</a>
+              <a href="/methodik/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Methodik</a>
+            </nav>
+          </details>
+          <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
+            <a href="/" class="hover:text-ink">Rechner</a>
+            <a href="/plz/" class="hover:text-ink">Städte &amp; PLZ</a>
+            <a href="/netzbetreiber/" class="hover:text-ink">Netzbetreiber</a>
+            <a href="/methodik/" class="hover:text-ink">Methodik</a>
+            <a href="/impressum/" class="hover:text-ink">Impressum</a>
+          </nav>
+        </div>
       </div>
     </header>
 
@@ -125,6 +164,8 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
             <li><a href="/modul-1-vs-modul-2-vs-modul-3/" class="hover:text-white">Modul 1 vs. 2 vs. 3</a></li>
             <li><a href="/zeitvariable-netzentgelte-modul-3/" class="hover:text-white">Zeitvariable Netzentgelte (Modul 3)</a></li>
             <li><a href="/wallbox-waermepumpe-14a-enwg/" class="hover:text-white">Wallbox &amp; Wärmepumpe (§ 14a)</a></li>
+            <li><a href="/14a-enwg-umbau-imsys-steuerbox/" class="hover:text-white">Umbau: iMSys &amp; Steuerbox (§ 14a)</a></li>
+            <li><a href="/waermepumpentarif-vs-14a-enwg/" class="hover:text-white">Wärmepumpentarif vs. § 14a</a></li>
             <li><a href="/impressum/" class="hover:text-white">Impressum (§ 5 DDG)</a></li>
             <li><a href="/datenschutz/" class="hover:text-white">Datenschutzerklärung</a></li>
           </ul>
@@ -164,6 +205,19 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         </div>
       </div>
     </div>
+    <script is:inline>
+      (function () {
+        // Mobile Nav: aria-expanded am <summary> synchron halten (Barrierefreiheit)
+        var nav = document.getElementById('mobile-nav');
+        if (nav) {
+          var summary = nav.querySelector('summary');
+          nav.addEventListener('toggle', function () {
+            summary.setAttribute('aria-expanded', nav.open ? 'true' : 'false');
+            summary.setAttribute('aria-label', nav.open ? 'Navigation schließen' : 'Navigation öffnen');
+          });
+        }
+      })();
+    </script>
     <script is:inline>
       (function () {
         var banner = document.getElementById('cookie-banner');

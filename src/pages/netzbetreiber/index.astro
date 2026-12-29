@@ -2,6 +2,21 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { vnbTariffs, statsData } from '../../lib/data';
 
+const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// KPI-Band: Bundesdurchschnitt + Anzahl VNB mit echtem Modul 3
+const realM3 = vnbTariffs.filter((t) => t.m3 && !t.m3.is_fallback);
+const m3Count = realM3.length;
+
+// Top 10: höchste Modul-1-Pauschale (nur echte Preisblätter, keine Richtwerte)
+const topModul1 = [...vnbTariffs]
+  .filter((t) => !t.is_estimated)
+  .sort((a, b) => b.modul1_eur_brutto - a.modul1_eur_brutto)
+  .slice(0, 10);
+
+// Top 10: niedrigster Modul-3-Niedertarif (nur VNB mit veröffentlichten eigenen M3-Tarifen)
+const topM3Nt = [...realM3].sort((a, b) => a.m3!.nt_ct - b.m3!.nt_ct).slice(0, 10);
+
 // Alle VNB alphabetisch gruppieren (deutsche Alphabet-Reihenfolge, Umlaute einsortiert)
 const vnbs = [...vnbTariffs].sort((a, b) => a.name.localeCompare(b.name, 'de-DE'));
 
@@ -24,8 +39,8 @@ const letters = [...groups.keys()].sort((a, b) =>
   a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b, 'de-DE'),
 );
 
-const title = `Alle ${vnbTariffs.length} Netzbetreiber: § 14a Netzentgelte 2026/2027`;
-const description = `Übersicht aller ${vnbTariffs.length} deutschen Verteilnetzbetreiber (VNB) mit § 14a-Modul-1-Pauschale (€/Jahr), Arbeitspreis (ct/kWh) und Modul-3-Zeitfenstern. Jetzt eigenen Netzbetreiber finden. Datenstand ${statsData.data_stand}.`;
+const title = `Alle ${vnbTariffs.length} Netzbetreiber 2026/27: § 14a Tarife & Preisblätter`;
+const description = `Alle ${vnbTariffs.length} dt. Netzbetreiber (VNB) 2026/27: § 14a Modul 1 €/Jahr brutto, Arbeitspreis ct/kWh, ${m3Count}× Modul 3 — Top-10-Ranglisten & eigener VNB. Stand ${statsData.data_stand}.`;
 
 const jsonLd = [
   {
@@ -82,10 +97,101 @@ const jsonLd = [
     </div>
   </section>
 
+  <!-- KPI-Band: Bundesdurchschnitt + CTA zum Rechner -->
+  <section class="max-w-6xl mx-auto px-4 pt-8" aria-label="Bundesdurchschnitt & Kennzahlen">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+      <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-slate-400">Ø Modul 1 (brutto)</p>
+        <p class="text-xl font-extrabold text-ink mt-1">{fmt2(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr</p>
+        <p class="text-xs text-slate-400 mt-0.5">Bundesdurchschnitt {statsData.vnb_count} VNB</p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-slate-400">Ø Arbeitspreis (brutto)</p>
+        <p class="text-xl font-extrabold text-ink mt-1">{fmt2(statsData.bundesdurchschnitt_arbeitspreis_ct_brutto)} ct/kWh</p>
+        <p class="text-xs text-slate-400 mt-0.5">Niederspannung, Referenz</p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-slate-400">Mit Modul 3 (echte NT-Tarife)</p>
+        <p class="text-xl font-extrabold text-ink mt-1">{m3Count.toLocaleString('de-DE')}</p>
+        <p class="text-xs text-slate-400 mt-0.5">von {vnbTariffs.length.toLocaleString('de-DE')} Netzbetreibern</p>
+      </div>
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col justify-center">
+        <p class="text-xs font-bold uppercase tracking-wide text-emerald-700">Ihr VNB gleich rechnen</p>
+        <a
+          href="/"
+          class="mt-1 inline-flex items-center justify-center min-h-[44px] px-4 rounded-lg bg-accent text-white text-sm font-bold hover:bg-accent-dark"
+        >Zum § 14a Rechner →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Top-10-Vergleichstabellen (SSR) -->
   <section class="max-w-6xl mx-auto px-4 py-8">
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div>
+        <h2 class="text-lg font-extrabold mb-3">Top 10: höchste Modul-1-Pauschale (€/Jahr, brutto)</h2>
+        <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+                <th class="p-3 font-bold">#</th>
+                <th class="p-3 font-bold">Netzbetreiber</th>
+                <th class="p-3 font-bold text-right">Modul 1 €/Jahr</th>
+                <th class="p-3 font-bold text-right">AP ct/kWh</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              {topModul1.map((t, i) => (
+                <tr>
+                  <td class="p-3 text-slate-400">{i + 1}</td>
+                  <td class="p-3 font-semibold">
+                    <a href={`/netzbetreiber/${t.slug}/`} class="text-accent-dark hover:underline">{t.name}</a>
+                  </td>
+                  <td class="p-3 text-right font-semibold text-emerald-700">{fmt2(t.modul1_eur_brutto)}</td>
+                  <td class="p-3 text-right">{fmt2(t.arbeitspreis_ct_brutto)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="text-xs text-slate-400 mt-2">Nur Netzbetreiber mit echtem Preisblatt (keine Richtwerte). Alle Angaben brutto, Stand {statsData.data_stand}.</p>
+      </div>
+      <div>
+        <h2 class="text-lg font-extrabold mb-3">Top 10: niedrigster Modul-3-Niedertarif (NT ct/kWh, brutto)</h2>
+        <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+                <th class="p-3 font-bold">#</th>
+                <th class="p-3 font-bold">Netzbetreiber</th>
+                <th class="p-3 font-bold text-right">NT ct/kWh</th>
+                <th class="p-3 font-bold text-right">HT ct/kWh</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              {topM3Nt.map((t, i) => (
+                <tr>
+                  <td class="p-3 text-slate-400">{i + 1}</td>
+                  <td class="p-3 font-semibold">
+                    <a href={`/netzbetreiber/${t.slug}/`} class="text-accent-dark hover:underline">{t.name}</a>
+                  </td>
+                  <td class="p-3 text-right font-semibold text-emerald-700">{fmt2(t.m3!.nt_ct)}</td>
+                  <td class="p-3 text-right">{fmt2(t.m3!.ht_ct)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="text-xs text-slate-400 mt-2">Nur VNB mit veröffentlichten eigenen Modul-3-Tarifen. Details inkl. Zeitfenster auf der jeweiligen VNB-Seite.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="max-w-6xl mx-auto px-4 py-8">
+    <h2 class="text-xl font-extrabold mb-4">A–Z: alle Netzbetreiber im Verzeichnis</h2>
     {letters.map((l) => (
       <div data-group={l} id={l.toLowerCase()} class="mb-8">
-        <h2 class="text-xl font-extrabold mb-3 border-b border-slate-200 pb-1">{l}</h2>
+        <h3 class="text-xl font-extrabold mb-3 border-b border-slate-200 pb-1">{l}</h3>
         <ul class="vnb-list grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
           {groups.get(l)!.map((v) => (
             <li data-name={v.name.toLowerCase()}>

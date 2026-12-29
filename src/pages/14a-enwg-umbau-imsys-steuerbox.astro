@@ -1,0 +1,208 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData } from '../lib/data';
+import { DEFAULTS } from '../lib/calculator';
+import { articleLd, breadcrumbLd, DATE_PUBLISHED_GUIDES_2026_ISO } from '../lib/schema';
+
+const title = '§ 14a Umbau: iMSys & Steuerbox — Kosten, Ablauf 2026/27';
+const description = `§ 14a-Umbau 2026/27: iMSys + Steuerbox beim Zählerumbau — Kosten (MsbG-POG), Ablauf für EFH & WEG/MFH (Ladepunkte & EMS). Stand ${statsData.data_stand}.`;
+
+const faq = [
+  {
+    q: 'Was ist ein iMSys (intelligentes Messsystem) / Smart Meter?',
+    a: 'Ein iMSys besteht aus einem modernen digitalen Stromzähler und einem Smart Meter Gateway (Kommunikationsmodul). Es misst den Verbrauch viertelstündlich und übermittelt die Daten automatisch an Netzbetreiber und Lieferant — die manuelle Ablesung entfällt. Für § 14a EnWG (Modul 1 und Modul 3) ist ein iMSys Voraussetzung.',
+  },
+  {
+    q: 'Was ist die Steuerbox (CLS) und was kostet sie?',
+    a: 'Die Steuerbox ist ein Steuergerät am Smart Meter Gateway (CLS-Kanal), über das der Netzbetreiber steuerbare Verbrauchseinrichtungen (Wallbox, Wärmepumpe, Speicher ab 4,2 kW) dimmen darf — die 4,2-kW-Mindestleistung bleibt garantiert. Dafür zahlt der Haushalt reduzierte Netzentgelte. Richtwert für den laufenden Messstellenbetrieb inkl. Steuerbox: ca. ' + DEFAULTS.msb_steuerbox + ' €/Jahr brutto (im Rechner anpassbar); die Preisobergrenzen (POG) setzt die BNetzA fest.',
+  },
+  {
+    q: 'Wer baut um und was kostet der Zählerumbau auf iMSys?',
+    a: 'Den Umbau übernimmt der Messstellenbetreiber (meist der grundzuständige MSB Ihres Netzgebiets). Die laufenden Entgelte sind im Messstellenbetriebsgesetz (MsbG) über Preisobergrenzen (POG) gedeckelt: Mit § 14a-Verbrauchseinrichtung gelten typischerweise bis zu 50 €/Jahr brutto für das iMSys (§ 30 MsbG) plus bis zu 50 €/Jahr brutto für die Steuerbox als Zusatzleistung (§ 34 MsbG). Verbindlich ist das Preisblatt Ihres Messstellenbetreibers.',
+  },
+  {
+    q: 'Wie läuft die Anmeldung für § 14a ab?',
+    a: 'Schrittfolge: (1) Zuständigen Netzbetreiber ermitteln (z. B. über Ihre PLZ auf der Startseite), (2) steuerbare Verbrauchseinrichtung + gewünschtes Modul (1, 2 oder 1+3) über den Elektriker/VNB anmelden, (3) der MSB installiert iMSys und Steuerbox (bei Modul 2 zusätzlich separater Zählpunkt), (4) Inbetriebnahme. Wichtig: Der Anspruch auf Modul 1 oder 2 greift bereits nach Anmeldung/Beauftragung — auch wenn der MSB das iMSys erst später liefert; für Modul 3 ist ein installiertes iMSys zwingend.',
+  },
+  {
+    q: 'Was ist im Mehrfamilienhaus / in der WEG anders (z. B. 8 Parteien, 12 Ladepunkte)?',
+    a: 'In der WEG muss der Umbau beschlossen werden (Mehrheitsbeschluss der Eigentümergemeinschaft). Bei vielen Ladepunkten (z. B. 12 Wallboxen in der Tiefgarage) ist ein Lastmanagement (EMS) Pflicht bzw. dringend empfohlen, damit der Hausanschluss nicht überlastet wird. Wichtig: Die Modul-1-Pauschale gilt pro Marktlokation (Zählpunkt) mit steuerbarer Verbrauchseinrichtung — hängen alle 12 Wallboxen an einem gemeinsamen Tiefgaragen-Zähler, fällt Modul 1 nur einmal an; bei hohem Gesamtverbrauch sind dann oft Modul 2 (−60 % Arbeitspreis) oder Modul 1+3 deutlich attraktiver.',
+  },
+  {
+    q: 'Brauche ich auch bei Modul 2 ein iMSys und eine Steuerbox?',
+    a: 'Ja. Alle § 14a EnWG-Module (Modul 1, Modul 2 und Modul 3) setzen die Steuerbarkeit der Verbrauchseinrichtung voraus — also iMSys + Steuerbox (bzw. übergangsweise Steuerung durch den MSB/VNB bis zum Rollout). Modul 2 erfordert zusätzlich einen separaten Zähler (2. Zählpunkt) für die steuerbare Verbrauchseinrichtung, damit der Verbrauch getrennt gemessen und um 60 % rabattiert werden kann. Richtwerte für den 2. Zähler: einmalig ca. ' + DEFAULTS.einbaukosten_z2 + ' € Einbau, laufend ca. ' + (DEFAULTS.msb_z2 + DEFAULTS.grundpreis_z2) + ' €/Jahr.',
+  },
+];
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: 'Startseite', path: '/' },
+    { name: '§ 14a Umbau: iMSys & Steuerbox', path: '/14a-enwg-umbau-imsys-steuerbox/' },
+  ]),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  articleLd({
+    headline: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/14a-enwg-umbau-imsys-steuerbox/',
+    datePublished: DATE_PUBLISHED_GUIDES_2026_ISO,
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/14a-enwg-umbau-imsys-steuerbox/" jsonLd={jsonLd}>
+  <article class="max-w-4xl mx-auto px-4 py-12">
+    <h1 class="text-3xl font-extrabold mb-6">§ 14a EnWG Umbau: iMSys, Smart Meter &amp; Steuerbox — Ablauf, Kosten, WEG</h1>
+
+    <!-- Fakten-Box (AI Overviews / GEO) -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 mb-8 text-sm sm:text-base leading-relaxed">
+      <p class="font-bold mb-2">Das Wichtigste in Kürze</p>
+      <ul class="list-disc pl-5 space-y-1 text-slate-700">
+        <li>Für <strong>alle § 14a-Module (Modul 1, Modul 2 und Modul 3)</strong> ist die Steuerbarkeit per <strong>iMSys (Smart Meter + Gateway) und Steuerbox</strong> vorgesehen; für Modul 3 ist ein installiertes iMSys zwingend.</li>
+        <li>Für <strong>Modul 2</strong> brauchen Sie <strong>zusätzlich</strong> einen <strong>separaten Zähler (2. Zählpunkt)</strong> für die steuerbare Verbrauchseinrichtung.</li>
+        <li>Kosten: Nach Messstellenbetriebsgesetz (MsbG) gelten <strong>Preisobergrenzen (POG)</strong> — bei § 14a-SvE typisch bis zu <strong>50 €/Jahr brutto</strong> für das iMSys (§ 30 MsbG) plus bis zu <strong>50 €/Jahr brutto</strong> für die Steuerbox (§ 34 MsbG; im Rechner als {DEFAULTS.msb_steuerbox} €/Jahr voreingestellt).</li>
+        <li>Umbau und Einbau macht der <strong>Messstellenbetreiber (MSB)</strong>; die Anmeldung der SvE erfolgt beim <strong>Netzbetreiber (VNB)</strong> (meist über den Elektriker).</li>
+        <li><strong>Mehrfamilienhaus/WEG:</strong> Eigentümerbeschluss und bei vielen Ladepunkten (z. B. 12 Wallboxen) <strong>Lastmanagement (EMS)</strong> einplanen; Modul 1 gilt <em>pro Marktlokation</em>, nicht je Partei.</li>
+        <li>Alle Angaben brutto (inkl. 19 % USt), Datenstand {statsData.data_stand}, ohne Gewähr.</li>
+      </ul>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">1. Was wird umgebaut: Zähler, iMSys, Steuerbox</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Der klassische Ferraris-Zähler wird gegen eine <strong>moderne Messeinrichtung (mME)</strong> oder — beim
+      Smart-Meter-Rollout — ein <strong>intelligentes Messsystem (iMSys)</strong> getauscht. Das iMSys kombiniert
+      digitalen Zähler + <strong>Smart Meter Gateway</strong> (viertelstündliche Messung, automatische Fernablesung).
+      Für § 14a kommt eine <strong>Steuerbox</strong> am Gateway hinzu (CLS-Kanal), über die der Netzbetreiber Ihre
+      steuerbare Verbrauchseinrichtung (Wallbox, Wärmepumpe, Speicher ab 4,2 kW) bei Bedarf dimmen darf —
+      <strong>mindestens 4,2 kW bleiben immer verfügbar</strong>. Dafür zahlen Sie die reduzierten § 14a-Netzentgelte.
+    </p>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200 mt-4">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Bauteil</th>
+            <th class="p-3 font-bold">Funktion</th>
+            <th class="p-3 font-bold">Wird gebraucht für</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr><td class="p-3 font-semibold">Digitaler Zähler / mME</td><td class="p-3">moderne Verbrauchsmessung</td><td class="p-3">alle Anschlüsse (Rollout)</td></tr>
+          <tr><td class="p-3 font-semibold">Smart Meter Gateway (iMSys)</td><td class="p-3">viertelstündliche Messung + sichere Datenübertragung</td><td class="p-3 font-semibold">alle § 14a-Module (zwingend für Modul 3)</td></tr>
+          <tr><td class="p-3 font-semibold">Steuerbox (CLS)</td><td class="p-3">Fernsteuerung/Dimmung der SvE, 4,2-kW-Garantie</td><td class="p-3 font-semibold">alle § 14a-Module (Modul 1, 2 &amp; 3)</td></tr>
+          <tr><td class="p-3 font-semibold">2. Zähler (separater Zählpunkt)</td><td class="p-3">getrennte Messung der SvE (Wallbox/Wärmepumpe)</td><td class="p-3 font-semibold">zusätzlich für Modul 2 (§ 14a)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">2. Kosten &amp; Preisobergrenzen (Richtwerte, brutto)</h2>
+    <p class="text-sm text-slate-700 leading-relaxed mb-4">
+      Der Messstellenbetrieb ist über das Messstellenbetriebsgesetz (MsbG) preisgedeckelt: Die BNetzA legt
+      <strong>Preisobergrenzen (POG)</strong> fest, die der grundzuständige Messstellenbetreiber nicht überschreiten
+      darf. Richtwerte (Stand 2026, brutto):
+    </p>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Posten</th>
+            <th class="p-3 font-bold text-right">Richtwert</th>
+            <th class="p-3 font-bold">Anmerkung</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr><td class="p-3">iMSys mit § 14a SvE (POG, § 30 MsbG)</td><td class="p-3 text-right font-semibold">bis 50 €/Jahr</td><td class="p-3">gesetzliche Preisobergrenze für Anschlussnutzer</td></tr>
+          <tr><td class="p-3">Steuerbox / Zusatzleistung Steuerung (§ 34 MsbG)</td><td class="p-3 text-right font-semibold">bis {DEFAULTS.msb_steuerbox} €/Jahr</td><td class="p-3">gesetzliche POG (Rechner-Default, anpassbar)</td></tr>
+          <tr><td class="p-3">Einbau 2. Zähler (einmalig, Modul 2)</td><td class="p-3 text-right font-semibold">ca. {DEFAULTS.einbaukosten_z2} €</td><td class="p-3">Elektriker + MSB (falls Zählerschrank ausreicht)</td></tr>
+          <tr><td class="p-3">MSB 2. Zähler + Grundpreis 2. Liefervertrag</td><td class="p-3 text-right font-semibold">ca. {DEFAULTS.msb_z2 + DEFAULTS.grundpreis_z2} €/Jahr</td><td class="p-3">laufende Zusatzkosten bei Modul 2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">
+      Richtwerte, alle Beträge brutto (inkl. 19 % USt), Stand 2026. Verbindlich sind ausschließlich das Preisblatt
+      Ihres Messstellenbetreibers und Ihres Netzbetreibers — die tatsächlichen Entgelte können davon abweichen.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">3. Schritt-für-Schritt: Umbau im Einfamilienhaus</h2>
+    <ol class="list-decimal pl-5 text-sm text-slate-700 space-y-2">
+      <li><strong>Netzbetreiber ermitteln</strong> — z. B. über <a href="/plz/" class="font-semibold text-accent-dark">Ihre PLZ</a> oder das <a href="/netzbetreiber/" class="font-semibold text-accent-dark">Netzbetreiber-Verzeichnis</a>.</li>
+      <li><strong>Modul wählen</strong> — welcher Umbau nötig ist, zeigt der <a href="/" class="font-semibold text-accent-dark">Rechner auf der Startseite</a> (alle § 14a-Module benötigen iMSys + Steuerbox, Modul 2 zusätzlich einen 2. Zähler; siehe <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-accent-dark">Modul-Vergleich</a>).</li>
+      <li><strong>SvE beim VNB anmelden</strong> — Wallbox/Wärmepumpe/Speicher (ab 4,2 kW) mit gewähltem § 14a-Modul registrieren (Online-Portal/Formular des VNB).</li>
+      <li><strong>Messstellenbetreiber beauftragen</strong> — iMSys-Einbau (Pflichtrollout) und Steuerbox-Termin vereinbaren; ggf. Elektriker für den 2. Zähler (Modul 2).</li>
+      <li><strong>Einbau &amp; Inbetriebnahme</strong> — iMSys + Steuerbox werden montiert, Funktionstest durch den MSB.</li>
+      <li><strong>Modul bestätigen &amp; sparen</strong> — ab Inbetriebnahme gelten die reduzierten Netzentgelte; Ersparnis live im <a href="/" class="font-semibold text-accent-dark">Rechner</a> nachrechnen.</li>
+    </ol>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">4. Mehrfamilienhaus &amp; WEG: 8 Parteien, 12 Ladepunkte, Lastmanagement</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      In der WEG/Mehrfamilienhaus ist der § 14a-Umbau ein Gemeinschaftsprojekt: Die Eigentümergemeinschaft muss
+      den Umbau <strong>beschließen</strong> (Mehrheitsbeschluss), der Verwalter stimmt Messkonzept und Kostenaufteilung
+      mit VNB und MSB ab. Bei <strong>12 Ladepunkten in der Tiefgarage</strong> (oder mehr) ist ein
+      <strong>Lastmanagement (EMS)</strong> praktisch Pflicht: Es verteilt die verfügbare Anschlussleistung dynamisch
+      auf die Wallboxen, damit der Hausanschluss nicht überlastet wird und kein teurer Netzausbau nötig ist.
+    </p>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200 mt-4">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Szenario</th>
+            <th class="p-3 font-bold">Typisches Messkonzept</th>
+            <th class="p-3 font-bold">Besonderheiten</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr>
+            <td class="p-3 font-semibold">Einfamilienhaus (1 Wallbox oder Wärmepumpe)</td>
+            <td class="p-3">iMSys + Steuerbox am Hauptzähler (Modul 1/3) oder zusätzlich 2. Zähler (Modul 2)</td>
+            <td class="p-3">einfachster Fall, Anmeldung direkt beim VNB</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">MFH/WEG, 8 Parteien, wenige SvE</td>
+            <td class="p-3">iMSys + Steuerbox je Marktlokation (Zählpunkt) mit SvE; ggf. Unterzähler</td>
+            <td class="p-3">WEG-Beschluss; Modul 1 gilt pro Marktlokation, nicht automatisch pro Partei</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">MFH/WEG, 12 Ladepunkte (Tiefgarage)</td>
+            <td class="p-3">Gemeinsamer Lade-Zählpunkt mit iMSys + Steuerbox + <strong>EMS/Lastmanagement</strong></td>
+            <td class="p-3">dynamische Lastverteilung; bei hohem Ladeverbrauch oft Modul 2 oder Modul 1+3 (NT nachts) am günstigsten</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-slate-700 leading-relaxed mt-4">
+      Tipp: Verschieben Sie das Laden der E-Autos in die Niedertarif-Zeiten (NT) — mit <strong>Modul 1+3</strong>
+      zahlen Sie dort nur den vergünstigten NT-Preis (siehe
+      <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-accent-dark">zeitvariable Netzentgelte</a>).
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">5. FAQ</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="text-sm text-slate-600 mt-8">
+      Weiterlesen: <a href="/wallbox-waermepumpe-14a-enwg/" class="font-semibold text-ink">Wallbox &amp; Wärmepumpe (§ 14a)</a> ·
+      <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-ink">Modul 1 vs. 2 vs. 3</a> ·
+      <a href="/waermepumpentarif-vs-14a-enwg/" class="font-semibold text-ink">Wärmepumpentarif vs. § 14a</a> ·
+      <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-ink">Zeitvariable Netzentgelte (Modul 3)</a> ·
+      <a href="/" class="font-semibold text-ink">Kostenloser Rechner</a> ·
+      <a href="/methodik/" class="font-semibold text-ink">Methodik &amp; Datenquellen</a>.
+    </p>
+    <p class="text-xs text-slate-400 mt-4">
+      Alle Angaben sind unverbindliche Modellrechnungen (brutto, inkl. 19 % USt), Datenstand {statsData.data_stand},
+      ohne Gewähr. Verbindlich sind ausschließlich das Preisblatt Ihres Netzbetreibers und das Preisblatt Ihres
+      Messstellenbetreibers.
+    </p>
+  </article>
+</BaseLayout>

@@ -168,18 +168,73 @@ console.log('\n=== 3. SEO, canonical, JSON-LD, linkovi, robots ===');
   log(canonBad ? 'FAIL' : 'PASS', 'seo', `canonical točan (SITE + path, trailing slash) na ${htmlFiles.length} stranica, grešaka=${canonBad}`);
   log(ldBad ? 'FAIL' : 'PASS', 'seo', `JSON-LD: ${ldCount} blokova, JSON.parse grešaka=${ldBad}`);
 
-  // GEO: BreadcrumbList na PLZ i VNB stranicama
-  let bc = 0;
+  // Meta description: na svim stranicama ≤ 160 znakova (dekodrano, GSC truncation)
+  const decodeEnt = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  let descOver = 0;
+  const descOverList = [];
+  let maxDesc = 0, sumDesc = 0;
   for (const f of htmlFiles) {
+    const m = read(f).match(/<meta name="description" content="([^"]*)"/);
+    const len = decodeEnt(m?.[1] ?? '').length;
+    sumDesc += len;
+    maxDesc = Math.max(maxDesc, len);
+    if (len > 160) { descOver++; if (descOverList.length < 5) descOverList.push(`${len} @ ${relative(DIST, f)}`); }
+  }
+  log(descOver ? 'FAIL' : 'PASS', 'seo', `meta description ≤160 znakova na svim stranicama: prekoračilo=${descOver}/${htmlFiles.length} (max=${maxDesc}, prosjek=${(sumDesc / htmlFiles.length).toFixed(1)}) ${descOverList.join(', ')}`);
+
+  // GTM-Init: gtm.start-Event vorhanden, NACH Consent-Mode-Defaults; noscript-iframe prisutan
+  {
+    const idx = read(join(DIST, 'index.html'));
+    const hasStart = idx.includes("event: 'gtm.js'");
+    const hasLoad = idx.includes('gtm.js?id=GTM-WFW7B2LN');
+    const hasNoscript = idx.includes('googletagmanager.com/ns.html?id=GTM-WFW7B2LN');
+    const consentIdx = idx.indexOf("gtag('consent', 'default'");
+    const gtmIdx = idx.indexOf("event: 'gtm.js'");
+    const orderOk = consentIdx !== -1 && gtmIdx !== -1 && consentIdx < gtmIdx;
+    log(hasStart && hasLoad && hasNoscript && orderOk ? 'PASS' : 'FAIL', 'seo',
+      `GTM init ispravan: gtm.start event=${hasStart}, async gtm.js=${hasLoad}, noscript iframe=${hasNoscript}, consent-default prije GTM=${orderOk}`);
+    const mobileNavOk = idx.includes('id="mobile-nav"') && idx.includes('aria-expanded');
+    log(mobileNavOk ? 'PASS' : 'FAIL', 'mobile', `mobilna navigacija (id="mobile-nav" + aria-expanded) prisutna u dist/index.html: ${mobileNavOk}`);
+  }
+
+  // GEO: BreadcrumbList na PLZ i VNB stranicama + hub/guide stranicama.
+  // Očekivani broj se dinamički računa iz buildanih stranica (MAX_PLZ_PAGES!), ne hardkodirano.
+  let bc = 0;
+  const bcPages = new Set();
+  for (const f of htmlFiles) {
+    let hasBc = false;
     for (const m of read(f).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
       try {
         const j = JSON.parse(m[1]);
         const arr = Array.isArray(j) ? j : [j];
-        if (arr.some((x) => x['@type'] === 'BreadcrumbList')) bc++;
+        if (arr.some((x) => x['@type'] === 'BreadcrumbList')) { bc++; hasBc = true; }
       } catch {}
     }
+    if (hasBc) bcPages.add(f);
   }
-  log(bc >= 1254 ? 'PASS' : 'FAIL', 'geo', `BreadcrumbList JSON-LD na ${bc} stranica (očekivano ≥1254: 500 PLZ + 754 VNB)`);
+  {
+    // očekivane stranice s BreadcrumbList: sve PLZ slug stranice + sve VNB slug stranice
+    // + top-level stranice (hub/guide/methodik) koje nisu noindex
+    const expected = new Set();
+    for (const top of ['plz', 'netzbetreiber']) {
+      const dir = join(DIST, top);
+      if (existsSync(dir)) {
+        for (const d of readdirSync(dir, { withFileTypes: true })) {
+          if (d.isDirectory() && existsSync(join(dir, d.name, 'index.html'))) expected.add(join(dir, d.name, 'index.html'));
+        }
+        const hub = join(dir, 'index.html');
+        if (existsSync(hub) && !read(hub).includes('noindex')) expected.add(hub);
+      }
+    }
+    for (const d of readdirSync(DIST, { withFileTypes: true })) {
+      if (!d.isDirectory() || ['_astro', 'data', 'plz', 'netzbetreiber'].includes(d.name)) continue;
+      const idx = join(DIST, d.name, 'index.html');
+      if (existsSync(idx) && !read(idx).includes('noindex')) expected.add(idx);
+    }
+    const missingBc = [...expected].filter((p) => !bcPages.has(p));
+    log(missingBc.length === 0 && bc >= expected.size ? 'PASS' : 'FAIL', 'geo',
+      `BreadcrumbList JSON-LD: ${bc} blokova na ${bcPages.size} stranica; dinamički očekivano ${expected.size} stranica (PLZ + VNB + hub/guide), bez BreadcrumbList: ${missingBc.length}${missingBc.length ? ' — ' + missingBc.slice(0, 3).map((p) => relative(DIST, p)).join(', ') : ''}`);
+  }
 
   // GEO: llms.txt + AI-botovi u robots.txt + činjenični sažetak na PLZ stranici
   const llms = existsSync(join(DIST, 'llms.txt')) ? read(join(DIST, 'llms.txt')) : '';
