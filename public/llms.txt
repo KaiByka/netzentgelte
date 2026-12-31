@@ -37,14 +37,22 @@ non-binding — the local grid operator's price sheet prevails.
 ## URL-Struktur / URL structure
 
 - `https://netzentgelte-rechner.de/` — Startseite mit Rechner / homepage with calculator
-- `https://netzentgelte-rechner.de/plz/` — alle PLZ-Gebiete nach Bundesland / all postal-code areas by federal state
-- `https://netzentgelte-rechner.de/plz/{plz}-{stadt}/` — PLZ-Seiten, z. B. `/plz/80331-muenchen/` / postal-code pages
+- `https://netzentgelte-rechner.de/ratgeber/` — Ratgeber-Übersicht / guide hub
+- `https://netzentgelte-rechner.de/netzentgelte-vergleich-bundeslaender/` — Datenstudie: Bundesländer-Vergleich (732 VNB) / federal state grid fee study
+- `https://netzentgelte-rechner.de/plz/` — die 100 größten Städte nach Bundesland / top 100 German cities by federal state
+- `https://netzentgelte-rechner.de/plz/{plz}-{stadt}/` — kanonische Stadt-Seiten, z. B. `/plz/80331-muenchen/` / canonical city pages
 - `https://netzentgelte-rechner.de/netzbetreiber/` — Verzeichnis aller Netzbetreiber / directory of all grid operators
-- `https://netzentgelte-rechner.de/netzbetreiber/{slug}/` — VNB-Seiten mit Preisblatt & Rechner, z. B. `/netzbetreiber/swm-infrastruktur-gmbh-co-kg-7248/` / grid-operator pages
-- `https://netzentgelte-rechner.de/modul-1-vs-modul-2-vs-modul-3/` — Ratgeber: Modul-Vergleich mit Break-even / guide: module comparison with break-even
-- `https://netzentgelte-rechner.de/zeitvariable-netzentgelte-modul-3/` — Ratgeber: zeitvariable Netzentgelte HT/ST/NT inkl. Rechner / guide: time-variable grid tariffs incl. calculator
-- `https://netzentgelte-rechner.de/wallbox-waermepumpe-14a-enwg/` — Ratgeber: Wallbox, Wärmepumpe & Speicher / guide: wallbox, heat pump & storage
-- `https://netzentgelte-rechner.de/14a-enwg-umbau-imsys-steuerbox/` — Ratgeber: § 14a-Umbau (iMSys/Smart Meter, Steuerbox, Kosten, EFH & WEG) / guide: § 14a retrofit (iMSys, control box, costs, single-family & condo)
-- `https://netzentgelte-rechner.de/waermepumpentarif-vs-14a-enwg/` — Ratgeber: Wärmepumpentarif vs. § 14a mit Beispielrechnung / guide: heat-pump tariff vs. § 14a with worked example
+- `https://netzentgelte-rechner.de/netzbetreiber/{slug}/` — VNB-Seiten mit Tarif-Analyse, Regionalvergleich & Rechner / grid-operator pages
+- `https://netzentgelte-rechner.de/modul-1-vs-modul-2-vs-modul-3/` — Ratgeber: Modul-Vergleich mit Break-even
+- `https://netzentgelte-rechner.de/zeitvariable-netzentgelte-modul-3/` — Ratgeber: zeitvariable Netzentgelte HT/ST/NT inkl. Rechner
+- `https://netzentgelte-rechner.de/wallbox-waermepumpe-14a-enwg/` — Ratgeber: Wallbox, Wärmepumpe & Speicher
+- `https://netzentgelte-rechner.de/14a-enwg-umbau-imsys-steuerbox/` — Ratgeber: § 14a-Umbau (iMSys/Smart Meter, Steuerbox, Kosten, EFH & WEG)
+- `https://netzentgelte-rechner.de/waermepumpentarif-vs-14a-enwg/` — Ratgeber: Wärmepumpentarif vs. § 14a mit Beispielrechnung
+- `https://netzentgelte-rechner.de/14a-enwg-anmelden-anleitung/` — Ratgeber: § 14a anmelden (Schritt-für-Schritt & Muster-E-Mail)
+- `https://netzentgelte-rechner.de/14a-enwg-dimmung-praxis/` — Ratgeber: § 14a Dimmung auf 4,2 kW & EMS-Steuerung
+- `https://netzentgelte-rechner.de/14a-enwg-bestandsanlagen-bestandsschutz/` — Ratgeber: Bestandsanlagen vor 2024 & Übergangsfrist 2028
+- `https://netzentgelte-rechner.de/dynamischer-stromtarif-modul-3/` — Ratgeber: Dynamischer Stromtarif + Modul 3 kombinieren
+- `https://netzentgelte-rechner.de/14a-enwg-photovoltaik-speicher-ems/` — Ratgeber: Photovoltaik, Batteriespeicher & HEMS unter § 14a
 - `https://netzentgelte-rechner.de/methodik/` — Methodik & Datenquellen / methodology & data sources
+- `https://netzentgelte-rechner.de/ueber-uns/` — Über uns, Redaktion & Aktualisierungs-Protokoll / about & editorial standards
 - `https://netzentgelte-rechner.de/impressum/`, `/datenschutz/` — rechtliche Seiten / legal pages (noindex)

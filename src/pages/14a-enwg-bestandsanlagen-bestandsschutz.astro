@@ -1,0 +1,186 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData } from '../lib/data';
+import { DEFAULTS } from '../lib/calculator';
+import { articleLd, breadcrumbLd, DATE_PUBLISHED_GUIDES_DEC31_ISO } from '../lib/schema';
+
+const title = '§ 14a Bestandsanlagen (vor 2024): Bestandsschutz & Wechsel';
+const description = `§ 14a EnWG für Bestandsanlagen (Inbetriebnahme vor 01.01.2024): Übergangsfrist bis 31.12.2028, Nachtspeicher-Ausnahme & wann sich der freiwillige Wechsel lohnt.`;
+
+const faq = [
+  {
+    q: 'Muss ich meine alte Wallbox oder Wärmepumpe (vor 2024) auf § 14a umstellen?',
+    a: 'Nein — zunächst nicht. Anlagen mit Inbetriebnahme vor dem 01.01.2024 ohne bestehende § 14a-Vereinbarung sind dauerhaft von der Pflicht ausgenommen (echter Bestandsschutz). Anlagen, die vor 2024 bereits eine alte § 14a-Vereinbarung (z. B. Rundsteuerempfänger mit Sperrzeiten) hatten, genießen Übergangsschutz bis zum 31.12.2028 und werden ab 01.01.2029 in die neue Regelung überführt.',
+  },
+  {
+    q: 'Gelten Nachtspeicherheizungen als Bestandsanlagen mit dauerhaftem Bestandsschutz?',
+    a: 'Ja. Für vor dem 01.01.2024 in Betrieb genommene Nachtspeicherheizungen mit alter § 14a-Vereinbarung sieht die BNetzA-Festlegung einen dauerhaften Bestandsschutz bis zur endgültigen Außerbetriebnahme der Anlage vor. Ein zwangsweiser Wechsel ab 2029 entfällt hier.',
+  },
+  {
+    q: 'Kann ich mit einer Bestandsanlage freiwillig in den neuen § 14a wechseln?',
+    a: 'Ja, jederzeit — sofern Ihre Anlage die technischen Voraussetzungen (über 4,2 kW Netzanschlussleistung und steuerbar über Steuerbox/EMS) erfüllt. Ein freiwilliger Wechsel ist allerdings unwiderruflich: Einmal im neuen § 14a-Regime, können Sie nicht mehr in den alten Bestandsschutz zurückkehren.',
+  },
+  {
+    q: 'Wann lohnt sich der freiwillige Wechsel für eine Bestandsanlage sofort?',
+    a: `Fast immer, wenn Ihre Bestandsanlage bisher gar kein reduziertes Netzentgelt nutzt (z. B. eine 11-kW-Wallbox am Haushaltszähler von 2021). Sie erhalten dann sofort die Modul-1-Pauschale (Ø ${Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr brutto abzüglich ca. ${DEFAULTS.msb_steuerbox} €/Jahr Steuerbox) oder können Modul 1+3 mit günstigen Nachttarifen nutzen — ohne einen zweiten Zähler einzubauen.`,
+  },
+];
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: 'Startseite', path: '/' },
+    { name: 'Ratgeber', path: '/ratgeber/' },
+    { name: 'Bestandsanlagen & Bestandsschutz', path: '/14a-enwg-bestandsanlagen-bestandsschutz/' },
+  ]),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  articleLd({
+    headline: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/14a-enwg-bestandsanlagen-bestandsschutz/',
+    datePublished: DATE_PUBLISHED_GUIDES_DEC31_ISO,
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/14a-enwg-bestandsanlagen-bestandsschutz/" jsonLd={jsonLd}>
+  <article class="max-w-4xl mx-auto px-4 py-12">
+    <p class="text-xs font-semibold uppercase tracking-wide text-accent-dark mb-2">Ratgeber · Bestandsanlagen</p>
+    <h1 class="text-3xl font-extrabold mb-6">§ 14a EnWG Bestandsanlagen (vor 2024): Bestandsschutz &amp; wann sich der Wechsel lohnt</h1>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 mb-8 text-sm sm:text-base leading-relaxed">
+      <p class="font-bold mb-2">Das Wichtigste in Kürze</p>
+      <ul class="list-disc pl-5 space-y-1 text-slate-700">
+        <li><strong>Stichtag 01.01.2024:</strong> Nur neu in Betrieb genommene steuerbare Anlagen (&gt; 4,2 kW) ab diesem Datum fallen automatisch unter den neuen § 14a EnWG.</li>
+        <li><strong>Altanlage ohne Alt-§14a-Vertrag:</strong> Dauerhafter Bestandsschutz — keine Pflicht zum Wechsel, aber freiwilliger Einstieg jederzeit möglich (unwiderruflich).</li>
+        <li><strong>Altanlage mit Alt-§14a-Vertrag (Sperrzeiten/Rundsteuerung):</strong> Übergangsfrist bis <strong>31.12.2028</strong>; ab 01.01.2029 greift die neue Regelung (Ausnahme: Nachtspeicherheizungen behalten dauerhaften Schutz).</li>
+        <li><strong>Vorteil beim freiwilligen Wechsel:</strong> Sofortiger Anspruch auf Modul 1 (Ø {Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr brutto) oder Modul 1+3 — und keine komplette Abschaltung mehr, sondern garantierte 4,2 kW Mindestleistung.</li>
+      </ul>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">1. Die vier Fallgruppen im Überblick</h2>
+    <p class="text-sm text-slate-700 leading-relaxed mb-4">
+      Die Festlegung der Bundesnetzagentur (BK6-22-300) unterscheidet präzise nach Inbetriebnahmedatum und
+      bestehender Vertragsart. So ordnen Sie Ihre Anlage richtig ein:
+    </p>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Fallgruppe</th>
+            <th class="p-3 font-bold">Pflicht zur Teilnahme?</th>
+            <th class="p-3 font-bold">Frist / Besonderheit</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr>
+            <td class="p-3 font-semibold">Neuanlage ab 01.01.2024 (&gt; 4,2 kW)</td>
+            <td class="p-3">Ja (verpflichtend)</td>
+            <td class="p-3">Automatisch Modul 1 (oder Wahl Modul 2 / 1+3)</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">Bestandsanlage vor 2024 ohne Alt-§14a</td>
+            <td class="p-3">Nein (dauerhafter Bestandsschutz)</td>
+            <td class="p-3">Freiwilliger Wechsel jederzeit möglich, aber unwiderruflich</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">Bestandsanlage vor 2024 mit Alt-§14a (z. B. WP mit Sperrzeiten)</td>
+            <td class="p-3">Übergangsschutz bis 31.12.2028</td>
+            <td class="p-3">Ab 01.01.2029 automatische Überführung ins neue Regime; früherer Wechsel möglich</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">Nachtspeicherheizung vor 2024 mit Alt-§14a</td>
+            <td class="p-3">Nein (dauerhafter Bestandsschutz)</td>
+            <td class="p-3">Bleibt bis zur endgültigen Außerbetriebnahme im Alt-Regime</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">2. Alt-§14a vs. Neu-§14a: Was ist besser?</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Viele Wärmepumpen-Besitzer mit Baujahr vor 2024 kennen noch das alte § 14a-Modell: Ein zweiter Zähler mit
+      Rundsteuerempfänger, dafür reduzierte Netzentgelte — aber im Gegenzug durfte der Netzbetreiber die
+      Wärmepumpe täglich in festen <strong>Sperrzeiten (z. B. 3 × 2 Stunden komplett auf 0 kW)</strong> abschalten.
+    </p>
+    <p class="text-sm text-slate-700 leading-relaxed mt-3">
+      Im neuen § 14a EnWG entfallen starre tägliche Abschaltungen komplett. Der Netzbetreiber darf nur noch bei
+      tatsächlicher lokaler Netzüberlastung steuern — und muss dabei immer mindestens <strong>4,2 kW
+      Bezugsleistung</strong> gewähren (Details siehe <a href="/14a-enwg-dimmung-praxis/" class="font-semibold text-accent-dark hover:underline">§ 14a Dimmung in der Praxis</a>).
+      Gleichzeitig stehen drei flexible Rabattmodelle zur Auswahl.
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">3. Wann lohnt sich der freiwillige Wechsel sofort — und wann warten?</h2>
+    <div class="grid gap-4 md:grid-cols-2 mt-4 text-sm">
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-5">
+        <h3 class="font-bold text-ink mb-2">Freiwillig wechseln lohnt sich meistens, wenn …</h3>
+        <ul class="list-disc pl-5 space-y-1.5 text-slate-700">
+          <li>Sie eine <strong>11-kW-Wallbox oder Wärmepumpe (vor 2024) ohne § 14a-Rabatt</strong> am Haushaltszähler betreiben → sofort Modul 1 (~{Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr brutto) oder Modul 1+3 sichern.</li>
+          <li>Ihre bestehende Wallbox oder Wärmepumpe bereits eine <strong>Steuerschnittstelle (EEBUS, Modbus oder Schaltkontakt)</strong> hat und der Umbauaufwand gering ist.</li>
+          <li>Sie eine alte Wärmepumpe mit lästigen Sperrzeiten betreiben und stattdessen <strong>Modul 2 (−60 % AP)</strong> am vorhandenen 2. Zähler ohne 0-kW-Abschaltung nutzen wollen.</li>
+          <li>Sie ein <strong>dynamisches Stromtarif-Setup</strong> mit Modul 3 kombinieren möchten.</li>
+        </ul>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <h3 class="font-bold text-ink mb-2">Abwarten kann sinnvoll sein, wenn …</h3>
+        <ul class="list-disc pl-5 space-y-1.5 text-slate-700">
+          <li>Ihre Altanlage <strong>technisch nicht dimmbar</strong> ist und ein teurer Austausch von Zählerschrank oder Wallbox nötig wäre (Umbaukosten &gt; mehrjährige Ersparnis).</li>
+          <li>Ihr alter § 14a-Wärmepumpentarif aktuell ein <strong>noch stärker reduziertes Netzentgelt</strong> bietet als die neuen 60 % in Modul 2 (im alten Preisblatt gegenprüfen!).</li>
+          <li>Sie eine <strong>Nachtspeicherheizung</strong> betreiben, die auf hohe Anschlussleistung in den Nachtstunden angewiesen ist.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">4. Technische Voraussetzung &amp; Checkliste für den Wechsel</h2>
+    <ol class="list-decimal pl-5 text-sm text-slate-700 space-y-2">
+      <li>
+        <strong>Altes vs. neues Preisblatt vergleichen:</strong> Prüfen Sie im
+        <a href="/" class="font-semibold text-accent-dark hover:underline">§ 14a-Rechner</a> Ihre jährliche
+        Ersparnis in Modul 1, 2 und 1+3 bei Ihrem örtlichen Netzbetreiber.
+      </li>
+      <li>
+        <strong>Steuerbarkeit der Altanlage prüfen:</strong> Kann Ihre Wallbox oder Wärmepumpe per potenzialfreiem
+        Schaltkontakt (SG-Ready / Relais) oder digital über ein EMS (EEBUS) auf 4,2 kW gedimmt werden? Bei vielen
+        Wallboxen ab ca. 2020 ist ein Steuerkontakt bereits eingebaut.
+      </li>
+      <li>
+        <strong>Elektriker-Aufwand klären:</strong> Holen Sie eine kurze Einschätzung ein, ob eine Steuerleitung vom
+        Zählerschrank zur Anlage liegt oder ein EMS genutzt werden kann. Rechnen Sie Einmalkosten gegen die
+        5- bis 10-Jahres-Ersparnis auf.
+      </li>
+      <li>
+        <strong>Wechsel beim Netzbetreiber beantragen:</strong> Nutzen Sie das Formular Ihres VNB für den
+        freiwilligen Wechsel in § 14a (neu) und legen Sie das gewünschte Modul fest — Schritt-für-Schritt siehe
+        <a href="/14a-enwg-anmelden-anleitung/" class="font-semibold text-accent-dark hover:underline">§ 14a anmelden</a>.
+      </li>
+    </ol>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">5. FAQ zu Bestandsanlagen</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="text-sm text-slate-600 mt-8">
+      Weiterlesen: <a href="/14a-enwg-anmelden-anleitung/" class="font-semibold text-ink">§ 14a anmelden (Anleitung &amp; Muster)</a> ·
+      <a href="/14a-enwg-dimmung-praxis/" class="font-semibold text-ink">Dimmung auf 4,2 kW in der Praxis</a> ·
+      <a href="/14a-enwg-umbau-imsys-steuerbox/" class="font-semibold text-ink">Umbau: iMSys &amp; Steuerbox</a> ·
+      <a href="/ratgeber/" class="font-semibold text-ink">Alle Ratgeber</a>.
+    </p>
+    <p class="text-xs text-slate-400 mt-4">
+      Hinweis: Keine Rechtsberatung. Maßgeblich sind § 14a EnWG, die BNetzA-Festlegungen BK6-22-300 / BK8-22/010-A
+      sowie das Preisblatt Ihres Netzbetreibers. Datenstand {statsData.data_stand}.
+    </p>
+  </article>
+</BaseLayout>

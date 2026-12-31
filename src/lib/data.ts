@@ -27,16 +27,61 @@ export function vnbKeyOf(t: VnbTariff): string {
 export const vnbByKey = new Map(vnbTariffs.map((t) => [vnbKeyOf(t), t]));
 export const vnbBySlug = new Map(vnbTariffs.map((t) => [t.slug, t]));
 
-/** Top-N Städte nach top-plz-slugs (ein Eintrag pro Stadt, erste PLZ je Stadt) */
-export function topCities(n: number): { entry: PlzEntry; vnb: VnbTariff | null }[] {
-  const seen = new Set<string>();
-  const out: { entry: PlzEntry; vnb: VnbTariff | null }[] = [];
-  for (const slug of topPlzSlugs) {
+/** Echte Netzbetreiber mit veröffentlichtem Preisblatt (keine Richtwert-Schätzungen) */
+export const realVnbTariffs = vnbTariffs.filter((t) => !t.is_estimated);
+
+/**
+ * Legacy-Slugs aus früheren Rankings/Links, die als kanonische Stadt-Seiten
+ * stets bevorzugt werden (jeweils 1 Seite pro Stadt — keine doppelten PLZ-Seiten).
+ */
+const LEGACY_CITY_SLUGS = [
+  '10115-berlin',
+  '20095-hamburg',
+  '80331-muenchen',
+  '50667-koeln',
+  '04103-leipzig',
+  '01067-dresden',
+  '30159-hannover',
+];
+
+export function maxPlzPages(): number {
+  // Default 100: genau 1 kanonische Seite pro Großstadt (statt bis zu 27 doppelten
+  // PLZ-Seiten je Stadt). Alle 8.159 PLZ sind weiterhin live im Rechner abrufbar.
+  const v = Number(process.env.MAX_PLZ_PAGES ?? 100);
+  return Number.isFinite(v) && v > 0 ? Math.floor(v) : 100;
+}
+
+/**
+ * Deduplizierte Liste kanonischer Stadt-PLZ-Slugs (maximal 1 Seite pro Stadt,
+ * nur Städte mit echtem Netzbetreiber-Preisblatt). Verhindert Near-Duplicate-Seiten.
+ */
+export const builtPlzSlugList: string[] = (() => {
+  const max = maxPlzPages();
+  const seenCities = new Set<string>();
+  const out: string[] = [];
+  for (const slug of [...LEGACY_CITY_SLUGS, ...topPlzSlugs]) {
+    if (out.length >= max) break;
     const entry = plzBySlug.get(slug);
     if (!entry) continue;
+    const vnb = entry.primary_vnb_bdew ? vnbByKey.get(entry.primary_vnb_bdew) ?? null : null;
+    if (!vnb || vnb.is_estimated) continue;
     const cityKey = entry.city.toLowerCase();
-    if (seen.has(cityKey)) continue;
-    seen.add(cityKey);
+    if (seenCities.has(cityKey)) continue;
+    seenCities.add(cityKey);
+    out.push(slug);
+  }
+  return out;
+})();
+
+/** Slugovi PLZ stranica koje će stvarno biti izbuildane (za interne linkove) */
+export const builtPlzSlugs = new Set(builtPlzSlugList);
+
+/** Top-N Städte nach kanonischer Stadt-Liste (ein Eintrag pro Stadt) */
+export function topCities(n: number): { entry: PlzEntry; vnb: VnbTariff | null }[] {
+  const out: { entry: PlzEntry; vnb: VnbTariff | null }[] = [];
+  for (const slug of builtPlzSlugList) {
+    const entry = plzBySlug.get(slug);
+    if (!entry) continue;
     const vnb = entry.primary_vnb_bdew ? vnbByKey.get(entry.primary_vnb_bdew) ?? null : null;
     out.push({ entry, vnb });
     if (out.length >= n) break;
@@ -44,24 +89,14 @@ export function topCities(n: number): { entry: PlzEntry; vnb: VnbTariff | null }
   return out;
 }
 
-/** Top-N Netzbetreiber (nach Anzahl abgedeckter Top-PLZ, dann Modul-1-Höhe) */
+/** Top-N Netzbetreiber (nach Anzahl abgedeckter Top-PLZ, dann Modul-1-Höhe; nur echte Preisblätter) */
 export function topVnbs(n: number): VnbTariff[] {
   const count = new Map<string, number>();
   for (const slug of topPlzSlugs) {
     const entry = plzBySlug.get(slug);
     if (entry?.primary_vnb_bdew) count.set(entry.primary_vnb_bdew, (count.get(entry.primary_vnb_bdew) ?? 0) + 1);
   }
-  return [...vnbTariffs]
+  return [...realVnbTariffs]
     .sort((a, b) => (count.get(vnbKeyOf(b)) ?? 0) - (count.get(vnbKeyOf(a)) ?? 0) || b.modul1_eur_brutto - a.modul1_eur_brutto)
     .slice(0, n);
 }
-
-export function maxPlzPages(): number {
-  // Default 1500: top-plz-slugs.json enthält 1.858 priorisierte Slugs; 82 % der
-  // GSC-PLZ-Abfragen lagen außerhalb der Top 500. Override via MAX_PLZ_PAGES.
-  const v = Number(process.env.MAX_PLZ_PAGES ?? 1500);
-  return Number.isFinite(v) && v > 0 ? Math.floor(v) : 1500;
-}
-
-/** Slugovi PLZ stranica koje će stvarno biti izbuildane (za interne linkove) */
-export const builtPlzSlugs = new Set(topPlzSlugs.slice(0, maxPlzPages()));

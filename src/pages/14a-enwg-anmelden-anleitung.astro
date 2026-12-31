@@ -1,0 +1,171 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData } from '../lib/data';
+import { articleLd, breadcrumbLd, DATE_PUBLISHED_GUIDES_DEC31_ISO } from '../lib/schema';
+
+const title = '§ 14a EnWG anmelden: Anleitung, Fristen & Muster-E-Mail 2026/27';
+const description = `§ 14a EnWG Schritt-für-Schritt anmelden: Elektriker, Netzbetreiber, Modulwahl, Weitergabe durch den Stromlieferanten & kopierbare Muster-E-Mail.`;
+
+const faq = [
+  {
+    q: 'Wer muss die Anmeldung nach § 14a EnWG durchführen — ich oder der Elektriker?',
+    a: 'Bei einer Neuanlage (neue Wallbox, Wärmepumpe oder Speicher > 4,2 kW) übernimmt die technische Anmeldung im Netzbetreiber-Portal in aller Regel Ihr eingetragener Elektroinstallateur im Zuge der Inbetriebnahme. Die Wahl oder einen späteren Wechsel des Netzentgelt-Moduls (Modul 1, 2 oder 1+3) können Sie als Anschlussnutzer oft selbst über Ihren Stromlieferanten oder direkt beim Netzbetreiber anstoßen.',
+  },
+  {
+    q: 'Ab wann bekomme ich die reduzierten Netzentgelte — erst wenn das iMSys eingebaut ist?',
+    a: 'Für Modul 1 und Modul 2 gilt: Sobald Ihre Anlage steuerbar vorbereitet und ordnungsgemäß beim Netzbetreiber angemeldet ist, haben Sie Anspruch auf die Netzentgelt-Reduzierung — auch wenn der Messstellenbetreiber iMSys und Steuerbox erst Monate später physisch installiert. Einzige Ausnahme ist Modul 3 (zeitvariable Netzentgelte): Hierfür muss das iMSys zwingend eingebaut und aktiv sein.',
+  },
+  {
+    q: 'Wo sehe ich die § 14a-Ersparnis — bekomme ich Geld vom Netzbetreiber überwiesen?',
+    a: 'Nein, die Gutschrift erfolgt über Ihren Stromlieferanten auf der regulären Stromrechnung. Der Netzbetreiber reduziert das Netzentgelt gegenüber dem Lieferanten, und der Lieferant ist nach § 14a EnWG gesetzlich verpflichtet, die Reduzierung transparent als eigene Position (z. B. „Netzentgelt-Reduzierung § 14a Modul 1“) auf Ihrer Jahresabrechnung auszuweisen.',
+  },
+  {
+    q: 'Wie schnell kann ich das § 14a-Modul wechseln (z. B. von Modul 1 zu Modul 1+3)?',
+    a: 'Ein Modulwechsel wird über Ihren Stromlieferanten bzw. das Portal des Netzbetreibers angestoßen. Die Umstellung erfolgt in der Regel zum nächsten möglichen Abrechnungs- oder Monatswechsel, sofern die technischen Voraussetzungen (iMSys für Modul 3, separater Zähler für Modul 2) erfüllt sind.',
+  },
+];
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: 'Startseite', path: '/' },
+    { name: 'Ratgeber', path: '/ratgeber/' },
+    { name: '§ 14a anmelden (Anleitung)', path: '/14a-enwg-anmelden-anleitung/' },
+  ]),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  articleLd({
+    headline: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/14a-enwg-anmelden-anleitung/',
+    datePublished: DATE_PUBLISHED_GUIDES_DEC31_ISO,
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/14a-enwg-anmelden-anleitung/" jsonLd={jsonLd}>
+  <article class="max-w-4xl mx-auto px-4 py-12">
+    <p class="text-xs font-semibold uppercase tracking-wide text-accent-dark mb-2">Ratgeber · Schritt-für-Schritt</p>
+    <h1 class="text-3xl font-extrabold mb-6">§ 14a EnWG anmelden: Anleitung, Fristen &amp; Muster-Anfrage (2026/2027)</h1>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 mb-8 text-sm sm:text-base leading-relaxed">
+      <p class="font-bold mb-2">Das Wichtigste in Kürze</p>
+      <ul class="list-disc pl-5 space-y-1 text-slate-700">
+        <li><strong>Drei Beteiligte:</strong> Der <strong>Elektriker</strong> meldet die Technik an, der <strong>Netzbetreiber (VNB)</strong> registriert die § 14a-Anlage, und Ihr <strong>Stromlieferant</strong> schreibt Ihnen die Ersparnis auf der Stromrechnung gut.</li>
+        <li><strong>Default ist Modul 1:</strong> Wenn Sie bei der Anmeldung nichts Besonderes wählen, ordnet der Netzbetreiber automatisch <strong>Modul 1</strong> (Pauschale) zu.</li>
+        <li><strong>Sofortiger Anspruch:</strong> Für Modul 1 &amp; 2 greift der Rabatt bereits ab Anmeldung/Beauftragung — auch bei Lieferverzögerung von iMSys/Steuerbox.</li>
+        <li><strong>Rechnung prüfen:</strong> Kontrollieren Sie auf der nächsten Jahresabrechnung, ob die Position „§ 14a EnWG“ separat ausgewiesen und korrekt abgezogen wurde.</li>
+      </ul>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">1. Schritt-für-Schritt-Ablauf von der Planung bis zur Gutschrift</h2>
+    <ol class="list-decimal pl-5 text-sm text-slate-700 space-y-3">
+      <li>
+        <strong>Zuständigen Netzbetreiber &amp; bestes Modul ermitteln:</strong> Geben Sie Ihre Postleitzahl im
+        <a href="/" class="font-semibold text-accent-dark hover:underline">Netzentgelte-Rechner</a> ein. So erfahren
+        Sie sofort, wer Ihr VNB ist und ob <strong>Modul 1</strong>, <strong>Modul 2</strong> (2. Zähler) oder
+        <strong>Modul 1+3</strong> (iMSys + zeitvariabel) langfristig am meisten spart.
+      </li>
+      <li>
+        <strong>Technische Umsetzung mit dem Elektriker festlegen:</strong> Klären Sie vor der Montage, ob
+        <strong>Direktsteuerung</strong> (Relaiskabel) oder <strong>EMS-Steuerung</strong> (z. B. EEBUS) genutzt
+        wird, und halten Sie die Steuerungsart im Inbetriebnahmeprotokoll fest.
+      </li>
+      <li>
+        <strong>Anmeldung der steuerbaren Verbrauchseinrichtung beim VNB:</strong> Ihr Elektriker meldet das Gerät
+        (&gt; 4,2 kW) samt Datenblatt und Messkonzept im Installateurportal Ihres Netzbetreibers an. Lassen Sie sich
+        eine Kopie der Anmelde- und Inbetriebnahmebestätigung geben!
+      </li>
+      <li>
+        <strong>Gewünschtes Modul über Stromlieferanten bestätigen:</strong> Teilen Sie Ihrem Stromlieferanten
+        (unter Angabe Ihrer Marktlokations-ID / MaLo-ID und Zählernummer) mit, dass die Anlage nach § 14a angemeldet
+        wurde und welches Modul (1, 2 oder 1+3) Sie wählen. Für Modul 3 muss das iMSys aktiv sein.
+      </li>
+      <li>
+        <strong>Einbau von iMSys &amp; Steuerbox durch den Messstellenbetreiber (MSB):</strong> Der MSB meldet sich
+        für den Zählertausch und die Montage der Steuerbox. Falls noch kein iMSys vorhanden ist, können Sie den
+        vorzeitigen Einbau direkt beim MSB beauftragen.
+      </li>
+      <li>
+        <strong>Abrechnungskontrolle:</strong> Prüfen Sie auf der Jahresabrechnung Ihres Stromlieferanten, ob die
+        Modul-1-Pauschale (anteilig ab Anmeldedatum!) oder die 60-%-Reduzierung (Modul 2) bzw. NT/ST/HT-Abrechnung
+        (Modul 3) korrekt ausgewiesen ist.
+      </li>
+    </ol>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">2. Diese Unterlagen &amp; Nummern brauchen Sie</h2>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Angabe / Dokument</th>
+            <th class="p-3 font-bold">Wo Sie es finden</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr><td class="p-3 font-semibold">Marktlokations-ID (MaLo-ID, 11-stellig)</td><td class="p-3">Auf Ihrer aktuellen Stromrechnung oder im Kundenportal des Stromlieferanten</td></tr>
+          <tr><td class="p-3 font-semibold">Zählernummer</td><td class="p-3">Direkt auf dem Stromzähler und auf der Stromrechnung</td></tr>
+          <tr><td class="p-3 font-semibold">Name des Verteilnetzbetreibers (VNB)</td><td class="p-3">Über unsere <a href="/" class="font-semibold text-accent-dark hover:underline">PLZ-Suche</a> oder auf der Stromrechnung</td></tr>
+          <tr><td class="p-3 font-semibold">Inbetriebnahmeprotokoll / Datenblatt SvE</td><td class="p-3">Von Ihrem Elektroinstallateur (Wallbox, Wärmepumpe oder Speicher &gt; 4,2 kW)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">3. Muster-E-Mail an Ihren Stromlieferanten (Modulwahl &amp; Weitergabe)</h2>
+    <p class="text-sm text-slate-700 leading-relaxed mb-3">
+      Sobald die Anlage beim Netzbetreiber angemeldet ist, können Sie diese Vorlage nutzen, um die Modulwahl
+      (z. B. Wechsel zu Modul 1+3 oder Bestätigung von Modul 1) beim Stromlieferanten aktenkundig zu machen:
+    </p>
+    <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 text-sm text-slate-700 font-mono whitespace-pre-wrap leading-relaxed">Betreff: Netzentgelt-Reduzierung nach § 14a EnWG — Modulwahl [Modul 1 / Modul 2 / Modul 1+3] (Kundennummer: [Ihre Nr.])
+
+Sehr geehrte Damen und Herren,
+
+an meiner Abnahmestelle wurde am [Datum] eine steuerbare Verbrauchseinrichtung ([Wallbox / Wärmepumpe / Batteriespeicher], [Leistung in kW]) gemäß § 14a EnWG beim zuständigen Verteilnetzbetreiber ([Name des VNB]) angemeldet.
+
+Vertragsnummer / Kundennummer: [Ihre Kundennummer]
+Marktlokations-ID (MaLo-ID): [11-stellige MaLo-ID]
+Zählernummer: [Ihre Zählernummer]
+
+Ich möchte für diese Marktlokation das Netzentgelt-Modul [Modul 1 / Modul 2 / Modul 1+3] nutzen und bitte um entsprechende Hinterlegung sowie transparente Ausweisung der § 14a-Netzentgeltreduzierung auf meiner Stromabrechnung.
+
+[Optional bei Modul 3:] Ein intelligentes Messsystem (iMSys) ist bereits installiert / beim Messstellenbetreiber beauftragt.
+
+Bitte bestätigen Sie mir den Eingang und das Wirksamkeitsdatum der Umstellung kurz schriftlich.
+
+Mit freundlichen Grüßen
+[Vorname Nachname]</div>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">4. Häufige Fehler bei der Anmeldung vermeiden</h2>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2">
+      <li><strong>Wallbox nur „gemeldet“, aber nicht als § 14a-SvE registriert:</strong> Bei Bestandsanlagen oder älteren Formularen fehlt oft das Kreuz für die Steuerbarkeit nach § 14a (neu) — prüfen Sie die Bestätigung Ihres VNB genau.</li>
+      <li><strong>Stromlieferant nicht informiert:</strong> Zwar tauschen VNB und Lieferant Marktkommunikations-Nachrichten (EDIFACT) aus, doch in der Praxis hakt der automatische Datenfluss häufig. Eine kurze E-Mail mit der MaLo-ID beschleunigt die Umstellung enorm.</li>
+      <li><strong>Anteilige Berechnung vergessen:</strong> Bei unterjähriger Anmeldung (z. B. ab 1. Juli) erhalten Sie die Modul-1-Pauschale exakt taggenau anteilig (hier 50 %). Prüfen Sie die Tagesanzahl auf der Abrechnung!</li>
+    </ul>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">5. FAQ zur § 14a-Anmeldung</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="text-sm text-slate-600 mt-8">
+      Weiterlesen: <a href="/14a-enwg-bestandsanlagen-bestandsschutz/" class="font-semibold text-ink">Bestandsanlagen (vor 2024)</a> ·
+      <a href="/14a-enwg-umbau-imsys-steuerbox/" class="font-semibold text-ink">Umbau: iMSys &amp; Steuerbox</a> ·
+      <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-ink">Modul 1 vs. 2 vs. 3</a> ·
+      <a href="/ratgeber/" class="font-semibold text-ink">Alle Ratgeber</a>.
+    </p>
+    <p class="text-xs text-slate-400 mt-4">
+      Keine Rechtsberatung. Maßgeblich sind die Prozesse Ihres Netzbetreibers und Stromlieferanten. Stand {statsData.data_stand}.
+    </p>
+  </article>
+</BaseLayout>

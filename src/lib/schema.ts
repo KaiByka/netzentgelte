@@ -5,14 +5,17 @@
 
 export const SITE_URL = 'https://netzentgelte-rechner.de';
 
-/** Redaktionsstand aller Inhalte (SEO-Runde zum GSC-Report-Datum 2026-12-29) */
-export const DATA_UPDATED_ISO = '2026-12-29';
+/** Redaktionsstand aller Inhalte */
+export const DATA_UPDATED_ISO = '2026-12-31';
 
-/** Ersterscheinungsdatum der Website / Ratgeber */
+/** Ersterscheinungsdatum der Website / erste Ratgeber */
 export const DATE_PUBLISHED_ISO = '2025-12-09';
 
-/** Erscheinungsdatum der neuen Ratgeber (P3-Runde 2026-12-29) */
+/** Erscheinungsdatum der Ratgeber-Runde Dez 2026 */
 export const DATE_PUBLISHED_GUIDES_2026_ISO = '2026-12-29';
+
+/** Erscheinungsdatum der erweiterten Ratgeber & Datenstudie */
+export const DATE_PUBLISHED_GUIDES_DEC31_ISO = '2026-12-31';
 
 export const PUBLISHER_LD = {
   '@context': 'https://schema.org',
@@ -49,7 +52,7 @@ export function articleLd({
     url,
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
     image: [`${SITE_URL}/og-image.png`],
-    author: { '@type': 'Organization', name: 'Netzentgelte-Rechner.de', url: `${SITE_URL}/` },
+    author: { '@type': 'Organization', name: 'Redaktion Netzentgelte-Rechner.de', url: `${SITE_URL}/ueber-uns/` },
     publisher: PUBLISHER_LD,
     datePublished,
     dateModified,

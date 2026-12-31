@@ -2,14 +2,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Calculator from '../../components/Calculator.astro';
 import AdSlot from '../../components/AdSlot.astro';
-import { plzBySlug, plzEntries, vnbByKey, vnbKeyOf, topPlzSlugs, maxPlzPages, builtPlzSlugs, statsData } from '../../lib/data';
+import { plzBySlug, plzEntries, vnbByKey, vnbKeyOf, builtPlzSlugList, builtPlzSlugs, statsData } from '../../lib/data';
+import { cityPlzCodes, getFederalStateSummary, getVnbAnalytics } from '../../lib/analytics';
 import { computeSavings, DEFAULTS, eur } from '../../lib/calculator';
-import { DATA_UPDATED_ISO } from '../../lib/schema';
+import { DATA_UPDATED_ISO, PUBLISHER_LD } from '../../lib/schema';
 import type { CalculatorInputs, PlzEntry, VnbTariff } from '../../lib/types';
 
 export function getStaticPaths() {
-  const max = maxPlzPages();
-  return topPlzSlugs.slice(0, max).map((slug) => ({ params: { slug } }));
+  return builtPlzSlugList.map((slug) => ({ params: { slug } }));
 }
 
 const { slug } = Astro.params;
@@ -18,21 +18,24 @@ if (!entry) return Astro.redirect('/');
 
 const vnb = (entry.primary_vnb_bdew ? vnbByKey.get(entry.primary_vnb_bdew) : null) as VnbTariff | null;
 const vnbSecondary = entry.secondary_vnb_bdew ? vnbByKey.get(entry.secondary_vnb_bdew) ?? null : null;
+const analytics = vnb ? getVnbAnalytics(vnb) : null;
+const stateSummary = getFederalStateSummary(entry.federalState);
+const allCityPlzs = cityPlzCodes(entry.city, entry.federalState);
 
-// Legalform-Suffix für kompakte Meta-Texte kürzen (im <h1> bleibt der volle Name)
 const shortVnbName = (name: string) =>
   name.replace(/\s*(GmbH|AG|mbH|e\.?V\.?|eG|KG|& Co\. KG|GmbH & Co\. KG|mbH & Co\. KG|SE)\s*\.?$/i, '').trim() || name;
 
+const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
+const fmt1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// CTR-optimierter <title> (≤ 65 Zeichen, eindeutig je PLZ): „€ sparen“ macht klar,
-// dass es sich um eine Ersparnis handelt — plus Jahr 2026/27 und § 14a.
+// CTR-optimierter <title> (≤ 65 Zeichen, eindeutig je Stadt)
 let metaTitle = vnb
-  ? `Netzentgelte ${entry.plz} ${entry.city}: ${Math.round(vnb.modul1_eur_brutto)} € sparen (§ 14a 2026/27)`
+  ? `Netzentgelte ${entry.city} (${entry.plz}): ${Math.round(vnb.modul1_eur_brutto)} € sparen (§ 14a)`
   : `Netzentgelte ${entry.plz} ${entry.city} 2026/27: § 14a Rechner`;
 if (metaTitle.length > 65) {
   metaTitle = vnb
-    ? `Netzentgelte ${entry.plz} ${entry.city}: ${Math.round(vnb.modul1_eur_brutto)} € sparen (§ 14a)`
+    ? `Netzentgelte ${entry.city}: ${Math.round(vnb.modul1_eur_brutto)} € sparen (§ 14a 2026/27)`
     : `Netzentgelte ${entry.plz} ${entry.city} § 14a Rechner`;
 }
 if (metaTitle.length > 65) {
@@ -42,16 +45,13 @@ if (metaTitle.length > 65) {
 }
 if (metaTitle.length > 65) metaTitle = `${entry.plz} ${entry.city} § 14a Rechner`;
 
-// <h1> bleibt beschreibend mit vollständigem VNB-Namen
 const h1 = vnb
-  ? `§ 14a EnWG & Netzentgelte Rechner für ${entry.plz} ${entry.city} (${vnb.name})`
+  ? `§ 14a EnWG & Netzentgelte in ${entry.city} (${entry.plz}) — ${vnb.name}`
   : `§ 14a EnWG & Netzentgelte Rechner für ${entry.plz} ${entry.city}`;
 
-// Meta-Description (Ziel 130–155, hart ≤ 158): Modul 1 €/Jahr, VNB-Kurzname,
-// Arbeitspreis + CTA. Bei langem Orts-/VNB-Namen wird gekürzt, nie die Zahlen.
 function buildDescription(name: string | null): string {
   return vnb
-    ? `§ 14a Netzentgelte ${entry.plz} ${entry.city}${name ? ` bei ${name}` : ''}: Modul 1 ${fmt2(vnb.modul1_eur_brutto)} €/Jahr brutto, Arbeitspreis ${fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh — jetzt Ersparnis rechnen!`
+    ? `§ 14a Netzentgelte ${entry.city} (${entry.plz})${name ? ` bei ${name}` : ''}: Modul 1 ${fmt2(vnb.modul1_eur_brutto)} €/Jahr brutto, Arbeitspreis ${fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh — jetzt rechnen!`
     : `§ 14a Netzentgelte ${entry.plz} ${entry.city}: Modul 1, 2 und 1+3 inkl. Wallbox & Wärmepumpe — jetzt Ersparnis rechnen!`;
 }
 let description = buildDescription(vnb ? shortVnbName(vnb.name) : null);
@@ -68,8 +68,6 @@ if (description.length > 158) description = description.replace(/ — .*rechnen!
 const m3 = vnb?.m3;
 const q1 = m3 ? m3.zeitfenster.filter((z) => z.quartal === 1) : [];
 
-// SSR-Beispielrechnung (SEO / AI Overviews): Wallbox 12.000 km = 2.160 kWh +
-// Wärmepumpe 4.500 kWh = 6.660 kWh/Jahr — identisch zur VNB-Seite.
 const exampleInputs: CalculatorInputs | null = vnb
   ? {
       plz: entry.plz,
@@ -87,46 +85,43 @@ const exampleInputs: CalculatorInputs | null = vnb
 const example = exampleInputs && vnb ? computeSavings(exampleInputs, vnb) : null;
 const exampleRows = example ? [example.modul1, example.modul2, example.modul13] : [];
 
-// Weitere gebaute PLZ-Seiten desselben Netzgebiets (Fallback: gleiches Bundesland)
-const morePlz = (() => {
-  const sameVnb = vnb
-    ? plzEntries.filter(
-        (e) =>
-          e.slug !== slug &&
-          builtPlzSlugs.has(e.slug) &&
-          (e.primary_vnb_bdew === vnbKeyOf(vnb) || e.secondary_vnb_bdew === vnbKeyOf(vnb)),
-      )
-    : [];
-  if (sameVnb.length > 0) return sameVnb.slice(0, 8);
-  return plzEntries
+// Weitere gebaute Städte im selben Bundesland (Fallback: bundesweit)
+const moreCities = (() => {
+  const sameState = plzEntries
     .filter((e) => e.slug !== slug && e.federalState === entry.federalState && builtPlzSlugs.has(e.slug))
     .slice(0, 8);
+  if (sameState.length >= 4) return sameState;
+  const extra = builtPlzSlugList
+    .filter((s) => s !== slug && !sameState.some((e) => e.slug === s))
+    .map((s) => plzBySlug.get(s)!)
+    .slice(0, 8 - sameState.length);
+  return [...sameState, ...extra];
 })();
 
 const faq = [
   {
-    q: `Welcher Netzbetreiber ist für ${entry.plz} ${entry.city} zuständig?`,
+    q: `Welcher Netzbetreiber ist für ${entry.city} (${entry.plz}) zuständig?`,
     a: vnb
-      ? `Für ${entry.plz} ${entry.city} ist ${vnb.name} der örtliche Verteilnetzbetreiber (VNB).${vnbSecondary ? ` Im PLZ-Gebiet ${entry.plz} ist außerdem ${vnbSecondary.name} tätig.` : ''}`
+      ? `Für ${entry.city} (u. a. PLZ ${entry.plz}) ist ${vnb.name} der zuständige Verteilnetzbetreiber (VNB).${vnbSecondary ? ` In Teilgebieten ist außerdem ${vnbSecondary.name} tätig.` : ''}`
       : `Für ${entry.plz} ${entry.city} konnte kein eindeutiger Netzbetreiber ermittelt werden — bitte prüfen Sie Ihren Zähler oder die letzte Netzentgelt-Rechnung.`,
   },
   {
-    q: `Wie hoch ist die § 14a-Pauschale (Modul 1) in ${entry.plz}?`,
-    a: vnb
-      ? `Die pauschale Netzentgelt-Reduzierung (Modul 1) beträgt bei ${vnb.name} ${fmt2(vnb.modul1_eur_brutto)} € brutto pro Jahr (Datenstand ${statsData.data_stand})${vnb.is_estimated ? ' — Richtwert (Bundesdurchschnitt), da kein aktuelles Preisblatt vorliegt' : ''}.`
+    q: `Wie hoch ist die § 14a-Pauschale (Modul 1) in ${entry.city}?`,
+    a: vnb && analytics
+      ? `Die pauschale Netzentgelt-Reduzierung (Modul 1) beträgt bei ${vnb.name} ${fmt2(vnb.modul1_eur_brutto)} € brutto pro Jahr (Datenstand ${statsData.data_stand}) — Rang ${analytics.m1Rank} von ${analytics.m1Total} deutschen Netzbetreibern.`
       : 'Die Pauschale entnehmen Sie bitte dem aktuellen Preisblatt Ihres Netzbetreibers.',
   },
   {
-    q: `Lohnt sich Modul 2 (separater Zähler) in ${entry.plz} ${entry.city}?`,
-    a: vnb
-      ? `Modul 2 reduziert den Arbeitspreis um 60 % — bei ${vnb.name} von ${fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh auf effektiv ${fmt2(vnb.arbeitspreis_ct_brutto * 0.4)} ct/kWh (brutto). Ob sich der zweite Zähler lohnt, rechnet der Kalkulator oben automatisch mit Einbau- und laufenden Kosten.`
+    q: `Ab welchem Verbrauch lohnt sich Modul 2 in ${entry.city}?`,
+    a: vnb && analytics
+      ? `Modul 2 reduziert den Arbeitspreis um 60 % — bei ${vnb.name} von ${fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh auf effektiv ${fmt2(vnb.arbeitspreis_ct_brutto * 0.4)} ct/kWh (brutto). Ohne vorhandenen zweiten Zähler liegt die laufende Gewinnschwelle bei ca. ${fmt0(analytics.breakevenKwhOngoing)} kWh/Jahr (inkl. 10-Jahres-Einbaukosten ca. ${fmt0(analytics.breakevenKwh10y)} kWh/Jahr).`
       : 'Bitte geben Sie oben Ihre PLZ ein, um die Vorteilhaftigkeit von Modul 2 zu berechnen.',
   },
   {
-    q: `Wann gilt in ${entry.plz} der Niedertarif (NT) für Modul 3?`,
+    q: `Wann gilt in ${entry.city} der Niedertarif (NT) für Modul 3?`,
     a: m3 && q1.length
       ? `Im Quartal 1 gelten bei ${vnb!.name}: ${q1.map((z) => `${z.stufe} ${z.von}–${z.bis} Uhr`).join(', ')}. Alle übrigen Zeiten gelten als Standardtarif (ST).`
-      : `Für ${entry.plz} veröffentlicht ${vnb?.name ?? 'der Netzbetreiber'} derzeit keine eigenen Zeitfenster — der Rechner verwendet dann typische Richtfaktoren.`,
+      : `Für ${entry.city} veröffentlicht ${vnb?.name ?? 'der Netzbetreiber'} derzeit keine eigenen Zeitfenster — der Rechner verwendet dann typische Richtfaktoren.`,
   },
 ];
 
@@ -136,39 +131,13 @@ const breadcrumbLd = {
   itemListElement: vnb
     ? [
         { '@type': 'ListItem', position: 1, name: 'Startseite', item: 'https://netzentgelte-rechner.de/' },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Netzbetreiber',
-          item: 'https://netzentgelte-rechner.de/netzbetreiber/',
-        },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: vnb.name,
-          item: `https://netzentgelte-rechner.de/netzbetreiber/${vnb.slug}/`,
-        },
-        {
-          '@type': 'ListItem',
-          position: 4,
-          name: `${entry.plz} ${entry.city}`,
-          item: `https://netzentgelte-rechner.de/plz/${slug}/`,
-        },
+        { '@type': 'ListItem', position: 2, name: 'Städte & PLZ', item: 'https://netzentgelte-rechner.de/plz/' },
+        { '@type': 'ListItem', position: 3, name: `${entry.city} (${entry.plz})`, item: `https://netzentgelte-rechner.de/plz/${slug}/` },
       ]
     : [
         { '@type': 'ListItem', position: 1, name: 'Startseite', item: 'https://netzentgelte-rechner.de/' },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Städte & PLZ',
-          item: 'https://netzentgelte-rechner.de/plz/',
-        },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: `${entry.plz} ${entry.city}`,
-          item: `https://netzentgelte-rechner.de/plz/${slug}/`,
-        },
+        { '@type': 'ListItem', position: 2, name: 'Städte & PLZ', item: 'https://netzentgelte-rechner.de/plz/' },
+        { '@type': 'ListItem', position: 3, name: `${entry.plz} ${entry.city}`, item: `https://netzentgelte-rechner.de/plz/${slug}/` },
       ],
 };
 
@@ -192,11 +161,11 @@ const jsonLd = [
     url: `https://netzentgelte-rechner.de/plz/${slug}/`,
     dateModified: DATA_UPDATED_ISO,
     inLanguage: 'de-DE',
-    about: { '@type': 'Thing', name: '§ 14a EnWG Netzentgelte' },
+    publisher: PUBLISHER_LD,
+    about: { '@type': 'Thing', name: `§ 14a EnWG Netzentgelte ${entry.city}` },
   },
 ];
 
-// Inline-Presets (~1 KB): Seite rendert Ergebnisse sofort ohne Netzwerk-Request
 const presetJson = JSON.stringify({ vnb, vnbSecondary, entry });
 ---
 
@@ -206,28 +175,25 @@ const presetJson = JSON.stringify({ vnb, vnbSecondary, entry });
     <div class="max-w-6xl mx-auto px-4 pt-10 pb-8">
       <p class="text-xs font-semibold text-slate-400 mb-2">
         {entry.district} · {entry.federalState}
+        {allCityPlzs.length > 1 ? ` · ${allCityPlzs.length} Postleitzahlen im Stadtgebiet` : ''}
       </p>
       <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
         {h1}
       </h1>
       <p class="mt-3 text-slate-600 max-w-3xl text-sm sm:text-base">
-        Vergleichen Sie die § 14a EnWG-Module für <strong>{entry.plz} {entry.city}</strong>
+        Vergleichen Sie die § 14a EnWG-Module für <strong>{entry.city}</strong> (PLZ {entry.plz}
+        {allCityPlzs.length > 1 ? ` und weitere ${allCityPlzs.length - 1} Postleitzahlen` : ''})
         {vnb && <> beim Netzbetreiber <a href={`/netzbetreiber/${vnb.slug}/`} class="font-bold text-accent-dark hover:underline">{vnb.name}</a></>} —
         inklusive Wallbox, Wärmepumpe und Batteriespeicher. Datenstand: {statsData.data_stand}.
-        {vnb?.is_estimated && (
-          <span class="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 align-middle">
-            Richtwert (Bundesdurchschnitt)
-          </span>
-        )}
       </p>
     </div>
   </section>
 
-  {vnb && (
+  {vnb && analytics && (
     <section class="max-w-6xl mx-auto px-4 pt-8" aria-label="Fakten zum Netzbetreiber">
-      <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 text-sm sm:text-base leading-relaxed">
+      <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 text-sm leading-relaxed text-slate-700 space-y-2">
         <p>
-          In <strong>{entry.plz} {entry.city}</strong> ist{' '}
+          In <strong>{entry.city}</strong> (PLZ {entry.plz}) ist{' '}
           <a href={`/netzbetreiber/${vnb.slug}/`} class="font-bold text-accent-dark hover:underline">{vnb.name}</a>{' '}
           der örtliche Verteilnetzbetreiber. Für § 14a EnWG <strong>Modul 1</strong> beträgt die pauschale
           Netzentgelt-Reduzierung dort <strong>{fmt2(vnb.modul1_eur_brutto)} € brutto pro Jahr</strong>,
@@ -235,15 +201,13 @@ const presetJson = JSON.stringify({ vnb, vnbSecondary, entry });
           (Datenstand {statsData.data_stand}).
           {vnbSecondary && (
             <>
-              {' '}Im PLZ-Gebiet {entry.plz} ist außerdem{' '}
+              {' '}In Teilgebieten ist außerdem{' '}
               <a href={`/netzbetreiber/${vnbSecondary.slug}/`} class="font-semibold text-accent-dark hover:underline">{vnbSecondary.name}</a>{' '}
               tätig.
             </>
           )}
-          {vnb.is_estimated && (
-            <em>Hinweis: Richtwert (Bundesdurchschnitt), da kein aktuelles Preisblatt vorliegt.</em>
-          )}
         </p>
+        <p>{analytics.verdictSummary} {analytics.verdictDetail}</p>
       </div>
     </section>
   )}
@@ -252,10 +216,10 @@ const presetJson = JSON.stringify({ vnb, vnbSecondary, entry });
     <Calculator presetPlz={entry.plz} presetLabel={`${entry.plz} ${entry.city}`} />
   </section>
 
-  <!-- Statische Beispielrechnung (SEO / AI Overviews / GEO) -->
+  <!-- Statische Beispielrechnung -->
   {vnb && example && (
     <section class="max-w-6xl mx-auto px-4 py-8">
-      <h2 class="text-xl font-extrabold mb-4">Beispielrechnung für {entry.plz} {entry.city}</h2>
+      <h2 class="text-xl font-extrabold mb-4">Beispielrechnung für {entry.city} ({entry.plz})</h2>
       <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
         <p class="text-sm text-slate-600 mb-4">
           Annahme: Wallbox mit 12.000 km/Jahr (2.160 kWh) + Wärmepumpe mit 4.500 kWh/Jahr =
@@ -299,48 +263,49 @@ const presetJson = JSON.stringify({ vnb, vnbSecondary, entry });
   {vnb && (
     <section class="max-w-6xl mx-auto px-4 py-8">
       <h2 class="text-xl font-extrabold mb-4">
-        Lokale Tarife:{' '}
-        <a href={`/netzbetreiber/${vnb.slug}/`} class="text-accent-dark hover:underline">{vnb.name}</a>{' '}
-        vs. Bundesdurchschnitt
+        Lokale Tarife in {entry.city} vs. {entry.federalState} &amp; Bundesdurchschnitt
       </h2>
       <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
         <table class="w-full text-sm">
           <thead>
             <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
               <th class="p-3 font-bold">Tarifbestandteil (§ 14a EnWG)</th>
-              <th class="p-3 font-bold text-right">{entry.plz} {entry.city}</th>
-              <th class="p-3 font-bold text-right">Bundesdurchschnitt</th>
+              <th class="p-3 font-bold text-right">{entry.city}</th>
+              {stateSummary && <th class="p-3 font-bold text-right">Ø {entry.federalState}</th>}
+              <th class="p-3 font-bold text-right">Ø Deutschland</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr>
               <td class="p-3">Modul 1 — pauschale Reduzierung (brutto)</td>
-              <td class="p-3 text-right font-semibold">
-                {fmt2(vnb.modul1_eur_brutto)} €/Jahr
-                {vnb.is_estimated && <span class="block text-xs text-amber-700">Richtwert</span>}
-              </td>
+              <td class="p-3 text-right font-semibold text-emerald-700">{fmt2(vnb.modul1_eur_brutto)} €/Jahr</td>
+              {stateSummary && <td class="p-3 text-right text-slate-600">{fmt2(stateSummary.avgModul1)} €/Jahr</td>}
               <td class="p-3 text-right text-slate-500">{fmt2(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr</td>
             </tr>
             <tr>
               <td class="p-3">Arbeitspreis Netzentgelt (brutto, Referenz)</td>
               <td class="p-3 text-right font-semibold">{fmt2(vnb.arbeitspreis_ct_brutto)} ct/kWh</td>
+              {stateSummary && <td class="p-3 text-right text-slate-600">{fmt2(stateSummary.avgArbeitspreis)} ct/kWh</td>}
               <td class="p-3 text-right text-slate-500">{fmt2(statsData.bundesdurchschnitt_arbeitspreis_ct_brutto)} ct/kWh</td>
             </tr>
             {m3 && !m3.is_fallback && (
               <>
                 <tr>
                   <td class="p-3">Modul 3 — Niedertarif (NT, brutto)</td>
-                  <td class="p-3 text-right font-semibold">{fmt2(m3.nt_ct)} ct/kWh</td>
+                  <td class="p-3 text-right font-semibold text-emerald-700">{fmt2(m3.nt_ct)} ct/kWh</td>
+                  {stateSummary && <td class="p-3 text-right text-slate-600">{stateSummary.avgM3Nt != null ? `${fmt2(stateSummary.avgM3Nt)} ct/kWh` : '—'}</td>}
                   <td class="p-3 text-right text-slate-500">—</td>
                 </tr>
                 <tr>
                   <td class="p-3">Modul 3 — Standardtarif (ST, brutto)</td>
                   <td class="p-3 text-right font-semibold">{fmt2(m3.st_ct)} ct/kWh</td>
+                  {stateSummary && <td class="p-3 text-right text-slate-500">—</td>}
                   <td class="p-3 text-right text-slate-500">—</td>
                 </tr>
                 <tr>
                   <td class="p-3">Modul 3 — Hochtarif (HT, brutto)</td>
                   <td class="p-3 text-right font-semibold">{fmt2(m3.ht_ct)} ct/kWh</td>
+                  {stateSummary && <td class="p-3 text-right text-slate-500">—</td>}
                   <td class="p-3 text-right text-slate-500">—</td>
                 </tr>
               </>
@@ -355,7 +320,7 @@ const presetJson = JSON.stringify({ vnb, vnbSecondary, entry });
           </a>
         )}
         <a href={`/netzbetreiber/${vnb.slug}/`} class="font-semibold text-ink">
-          Alle Tarife von {vnb.name} im Detail →
+          Vollständige Analyse für {vnb.name} →
         </a>
       </p>
       <div class="mt-6 max-w-md"><AdSlot slot={`plz-${entry.plz}-sidebar`} label="Werbung" /></div>
@@ -364,7 +329,7 @@ const presetJson = JSON.stringify({ vnb, vnbSecondary, entry });
 
   {m3 && m3.zeitfenster.length > 0 && (
     <section class="max-w-6xl mx-auto px-4 py-8">
-      <h2 class="text-xl font-extrabold mb-4">Zeitfenster Modul 3 in {entry.plz} {entry.city}</h2>
+      <h2 class="text-xl font-extrabold mb-4">Zeitfenster Modul 3 in {entry.city}</h2>
       <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
         <table class="w-full text-sm">
           <thead>
@@ -397,16 +362,30 @@ const presetJson = JSON.stringify({ vnb, vnbSecondary, entry });
     </section>
   )}
 
-  {morePlz.length > 0 && (
+  {allCityPlzs.length > 1 && (
+    <section class="max-w-6xl mx-auto px-4 py-6">
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <h2 class="text-base font-extrabold mb-2">Postleitzahlen in {entry.city} ({allCityPlzs.length} PLZ-Bereiche)</h2>
+        <p class="text-xs text-slate-500 mb-3">
+          Alle folgenden Postleitzahlen im Stadtgebiet {entry.city} können direkt im Rechner oben abgefragt werden (bei abweichendem Randgebiet-Netzbetreiber wechselt der Rechner automatisch):
+        </p>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          {allCityPlzs.slice(0, 60).join(', ')}{allCityPlzs.length > 60 ? ` … (+${allCityPlzs.length - 60} weitere)` : ''}
+        </p>
+      </div>
+    </section>
+  )}
+
+  {moreCities.length > 0 && (
     <section class="max-w-6xl mx-auto px-4 py-8">
-      <h2 class="text-xl font-extrabold mb-4">Weitere PLZ &amp; Städte im Netzgebiet</h2>
+      <h2 class="text-xl font-extrabold mb-4">Weitere Städte im Vergleich</h2>
       <ul class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-sm">
-        {morePlz.map((e) => {
+        {moreCities.map((e) => {
           const v = e.primary_vnb_bdew ? vnbByKey.get(e.primary_vnb_bdew) : null;
           return (
             <li>
               <a href={`/plz/${e.slug}/`} class="block bg-white border border-slate-200 rounded-lg px-3 py-2 hover:border-accent">
-                <span class="font-semibold">{e.plz} {e.city}</span>
+                <span class="font-semibold">{e.city} ({e.plz})</span>
                 {v && <span class="block text-xs text-slate-400 truncate">{v.name}</span>}
               </a>
             </li>
@@ -414,14 +393,15 @@ const presetJson = JSON.stringify({ vnb, vnbSecondary, entry });
         })}
       </ul>
       <p class="text-sm text-slate-500 mt-4">
-        Alle PLZ-Gebiete im Überblick: <a href="/plz/" class="font-semibold text-ink">Städte &amp; PLZ</a> ·
+        Alle Städte im Überblick: <a href="/plz/" class="font-semibold text-ink">Städte &amp; PLZ</a> ·
+        alle Bundesländer: <a href="/netzentgelte-vergleich-bundeslaender/" class="font-semibold text-ink">Bundesländer-Vergleich</a> ·
         alle Netzbetreiber: <a href="/netzbetreiber/" class="font-semibold text-ink">Netzbetreiber-Verzeichnis</a>.
       </p>
     </section>
   )}
 
   <section class="max-w-4xl mx-auto px-4 py-8">
-    <h2 class="text-xl font-extrabold mb-4">FAQ zu {entry.plz} {entry.city}</h2>
+    <h2 class="text-xl font-extrabold mb-4">FAQ zu {entry.city}</h2>
     <div class="space-y-3">
       {faq.map((f) => (
         <details class="bg-white border border-slate-200 rounded-xl p-4">
@@ -431,11 +411,11 @@ const presetJson = JSON.stringify({ vnb, vnbSecondary, entry });
       ))}
     </div>
     <p class="text-sm text-slate-500 mt-6">
-      Weiterführende Ratgeber: <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-ink">Modul 1 vs. 2 vs. 3</a> ·
-      <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-ink">Modul 3 (zeitvariable Netzentgelte)</a> ·
-      <a href="/wallbox-waermepumpe-14a-enwg/" class="font-semibold text-ink">Wallbox &amp; Wärmepumpe</a> ·
-      <a href="/14a-enwg-umbau-imsys-steuerbox/" class="font-semibold text-ink">Umbau: iMSys &amp; Steuerbox</a> ·
-      <a href="/waermepumpentarif-vs-14a-enwg/" class="font-semibold text-ink">Wärmepumpentarif vs. § 14a</a>.
+      Weiterführende Ratgeber: <a href="/ratgeber/" class="font-semibold text-ink">Alle § 14a-Ratgeber</a> ·
+      <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-ink">Modul 1 vs. 2 vs. 3</a> ·
+      <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-ink">Modul 3</a> ·
+      <a href="/14a-enwg-anmelden-anleitung/" class="font-semibold text-ink">§ 14a anmelden</a> ·
+      <a href="/14a-enwg-dimmung-praxis/" class="font-semibold text-ink">Dimmung in der Praxis</a>.
     </p>
   </section>
 

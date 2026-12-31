@@ -1,0 +1,178 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { statsData, realVnbTariffs } from '../../lib/data';
+import { breadcrumbLd, DATA_UPDATED_ISO, PUBLISHER_LD } from '../../lib/schema';
+
+const title = 'Ratgeber § 14a EnWG 2026/2027: Alle Guides & Datenanalysen';
+const description = `Alle 11 Praxis-Ratgeber & Datenanalysen zu § 14a EnWG 2026/27: Modul 1/2/3, Dimmung, Bestandsanlagen, Anmeldung, Photovoltaik, dynamische Tarife & Bundesländer.`;
+
+const sections = [
+  {
+    heading: 'Grundlagen & Modulwahl',
+    intro: 'Welches § 14a-Modul spart bei Ihrem Verbrauch wirklich am meisten — und wann rechnet sich ein zweiter Zähler?',
+    items: [
+      {
+        href: '/modul-1-vs-modul-2-vs-modul-3/',
+        badge: 'Vergleich',
+        title: 'Modul 1 vs. Modul 2 vs. Modul 3',
+        desc: 'Kompletter § 14a-Vergleich mit Break-even-Formel, Zählerkosten-Übersicht und Entscheidungshilfe.',
+      },
+      {
+        href: '/zeitvariable-netzentgelte-modul-3/',
+        badge: 'Modul 3',
+        title: 'Zeitvariable Netzentgelte (Modul 3) & HT/ST/NT',
+        desc: 'Wie NT-, ST- und HT-Zeitfenster funktionieren, iMSys-Pflicht und die 15 Netzbetreiber mit den niedrigsten NT-Preisen.',
+      },
+      {
+        href: '/waermepumpentarif-vs-14a-enwg/',
+        badge: 'Wärmepumpe',
+        title: 'Wärmepumpentarif vs. § 14a EnWG',
+        desc: 'Klassischer Wärmepumpenstrom (2. Zähler) gegen Modul 1, 2 und 1+3 — inkl. Warnung vor Doppelzählung und Beispielrechnung.',
+      },
+      {
+        href: '/dynamischer-stromtarif-modul-3/',
+        badge: 'Kombination',
+        title: 'Dynamischer Stromtarif + § 14a Modul 3',
+        desc: 'So kombinieren Sie Börsenstrompreise (Tibber, Octopus & Co.) mit zeitvariablen Netzentgelten — inkl. Rechenbeispiel und HEMS-Tipps.',
+      },
+    ],
+  },
+  {
+    heading: 'Praxis, Anmeldung & Technik',
+    intro: 'Konkrete Schritt-für-Schritt-Anleitungen für Anmeldung, Zählerumbau, Dimmung, Bestandsanlagen und Photovoltaik.',
+    items: [
+      {
+        href: '/14a-enwg-anmelden-anleitung/',
+        badge: 'Anleitung',
+        title: '§ 14a EnWG anmelden: Ablauf, Fristen & Muster-E-Mail',
+        desc: 'Von der Netzbetreiber-Suche über den Elektriker bis zur Kontrolle auf der Stromrechnung — inkl. Muster-Anfrage.',
+      },
+      {
+        href: '/wallbox-waermepumpe-14a-enwg/',
+        badge: 'Geräte',
+        title: 'Wallbox, Wärmepumpe & Speicher (§ 14a)',
+        desc: 'Welche Geräte ab 4,2 kW unter § 14a fallen, wie die 4,2-kW-Garantie greift und was die Kombi spart.',
+      },
+      {
+        href: '/14a-enwg-dimmung-praxis/',
+        badge: 'Dimmung',
+        title: '§ 14a Dimmung auf 4,2 kW in der Praxis',
+        desc: 'Direktsteuerung vs. EMS-Steuerung (Gleichzeitigkeitsfaktor), reale Häufigkeit von Eingriffen und Auswirkungen auf Wallbox & Heizung.',
+      },
+      {
+        href: '/14a-enwg-umbau-imsys-steuerbox/',
+        badge: 'Technik & WEG',
+        title: '§ 14a Umbau: iMSys, Smart Meter & Steuerbox',
+        desc: 'Kosten nach MsbG-Preisobergrenzen (POG), Ablauf im Einfamilienhaus und Besonderheiten für Mehrfamilienhaus & WEG.',
+      },
+      {
+        href: '/14a-enwg-bestandsanlagen-bestandsschutz/',
+        badge: 'Bestandsanlagen',
+        title: 'Bestandsanlagen (vor 2024): Bestandsschutz & Wechsel',
+        desc: 'Übergangsfrist bis 31.12.2028, Ausnahmen für Nachtspeicherheizungen und wann sich der freiwillige Wechsel sofort lohnt.',
+      },
+      {
+        href: '/14a-enwg-photovoltaik-speicher-ems/',
+        badge: 'PV & Speicher',
+        title: '§ 14a mit Photovoltaik, Speicher & HEMS',
+        desc: 'Wann Batteriespeicher unter § 14a fallen, warum PV-Eigenverbrauch bei Dimmung extra zählt und wie Sie Sommer & Winter optimieren.',
+      },
+    ],
+  },
+  {
+    heading: 'Datenanalysen & Transparenz',
+    intro: 'Eigene Auswertungen auf Basis aller ausgewerteten deutschen Verteilnetzbetreiber-Preisblätter.',
+    items: [
+      {
+        href: '/netzentgelte-vergleich-bundeslaender/',
+        badge: 'Datenstudie',
+        title: `Netzentgelte 2026/2027 im Bundesländer-Vergleich (${realVnbTariffs.length} VNB)`,
+        desc: 'Alle 16 Bundesländer im Ranking: Ø Modul 1, Ø Arbeitspreis, Ø Modul-3-Niedertarif, Nord-Süd-Gefälle und Ausreißer.',
+      },
+      {
+        href: '/methodik/',
+        badge: 'Methodik',
+        title: 'Methodik, Formeln & Datenquellen',
+        desc: 'Transparente Offenlegung aller Berechnungsformeln, Standard-Annahmen, Zählerkosten und Primärquellen.',
+      },
+    ],
+  },
+];
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: 'Startseite', path: '/' },
+    { name: 'Ratgeber', path: '/ratgeber/' },
+  ]),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': 'https://netzentgelte-rechner.de/ratgeber/',
+    name: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/ratgeber/',
+    dateModified: DATA_UPDATED_ISO,
+    inLanguage: 'de-DE',
+    publisher: PUBLISHER_LD,
+  },
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/ratgeber/" jsonLd={jsonLd}>
+  <section class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 pt-10 pb-8">
+      <p class="text-xs font-semibold uppercase tracking-wide text-accent-dark mb-2">Wissensbereich · Stand {statsData.data_stand}</p>
+      <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
+        Ratgeber &amp; Datenanalysen zu § 14a EnWG
+      </h1>
+      <p class="mt-3 text-slate-600 max-w-3xl text-sm sm:text-base leading-relaxed">
+        Verständliche Praxis-Guides rund um reduzierte Netzentgelte, Wallbox, Wärmepumpe, iMSys, Steuerbox und
+        zeitvariable Tarife — ergänzt durch eigene Auswertungen aus <strong>{realVnbTariffs.length} deutschen
+        Netzbetreiber-Preisblättern</strong>. Alle Berechnungen können Sie direkt im
+        <a href="/" class="font-semibold text-accent-dark hover:underline">kostenlosen § 14a-Rechner</a> auf Ihre
+        Postleitzahl anwenden.
+      </p>
+    </div>
+  </section>
+
+  <div class="max-w-6xl mx-auto px-4 py-10 space-y-12">
+    {sections.map((sec) => (
+      <section>
+        <h2 class="text-xl sm:text-2xl font-extrabold mb-1">{sec.heading}</h2>
+        <p class="text-sm text-slate-500 mb-5">{sec.intro}</p>
+        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {sec.items.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class="block bg-white border border-slate-200 rounded-xl p-5 hover:border-accent transition-colors h-full flex flex-col"
+              >
+                <span class="inline-block self-start text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 mb-2.5">
+                  {item.badge}
+                </span>
+                <h3 class="font-bold text-base text-ink mb-1.5">{item.title}</h3>
+                <p class="text-sm text-slate-600 leading-relaxed flex-1">{item.desc}</p>
+                <span class="mt-3 text-xs font-bold text-accent-dark">Ratgeber lesen →</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <section class="bg-emerald-50 border border-emerald-200 rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-lg font-extrabold text-ink">Individuelle Ersparnis für Ihre PLZ berechnen</h2>
+        <p class="text-sm text-slate-700 mt-1">
+          Vergleichen Sie Modul 1, Modul 2 und Modul 1+3 mit den offiziellen Preisblatt-Daten Ihres örtlichen Netzbetreibers.
+        </p>
+      </div>
+      <a
+        href="/"
+        class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg bg-accent text-white text-sm font-bold hover:bg-accent-dark shrink-0"
+      >
+        Zum § 14a Rechner →
+      </a>
+    </section>
+  </div>
+</BaseLayout>

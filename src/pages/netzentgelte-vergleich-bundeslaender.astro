@@ -1,0 +1,242 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData, realVnbTariffs } from '../lib/data';
+import { federalStateSummaries } from '../lib/analytics';
+import { articleLd, breadcrumbLd, DATE_PUBLISHED_GUIDES_DEC31_ISO } from '../lib/schema';
+
+const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
+
+const byApAsc = [...federalStateSummaries].sort((a, b) => a.avgArbeitspreis - b.avgArbeitspreis);
+const cheapestState = byApAsc[0];
+const mostExpensiveState = byApAsc[byApAsc.length - 1];
+const highestM1State = federalStateSummaries[0];
+const lowestM1State = federalStateSummaries[federalStateSummaries.length - 1];
+
+const realM3Count = realVnbTariffs.filter((t) => t.m3 && !t.m3.is_fallback).length;
+const apSpreadFactor = mostExpensiveState && cheapestState
+  ? mostExpensiveState.avgArbeitspreis / cheapestState.avgArbeitspreis
+  : 1;
+
+const title = 'Netzentgelte 2026/27 nach Bundesland: Analyse von 732 VNB';
+const description = `Datenstudie § 14a Netzentgelte 2026/27 nach Bundesland: Ø Modul 1, Arbeitspreis & Modul 3 NT aus ${realVnbTariffs.length} Preisblättern — Nord-Süd-Gefälle & Ranking.`;
+
+const faq = [
+  {
+    q: 'In welchem Bundesland ist die § 14a Modul-1-Pauschale am höchsten?',
+    a: `Im Durchschnitt aller ausgewerteten Preisblätter (Stand ${statsData.data_stand}) liegt ${highestM1State.state} mit durchschnittlich ${fmt2(highestM1State.avgModul1)} €/Jahr brutto an der Spitze, während ${lowestM1State.state} im Schnitt bei ${fmt2(lowestM1State.avgModul1)} €/Jahr liegt. Grund dafür ist die gesetzliche Berechnungsformel der BNetzA: Die Modul-1-Pauschale koppelt sich direkt an den regulären Arbeitspreis des jeweiligen Verteilnetzbetreibers.`,
+  },
+  {
+    q: 'Warum unterscheiden sich die Stromnetzentgelte zwischen den Bundesländern so stark?',
+    a: 'Die Höhe der Netzentgelte hängt von der Netzdichte (Stadt vs. Fläche), dem Ausbauzustand für erneuerbare Energien (Windkraft, Photovoltaik) und der Kundenanzahl pro Leitungskilometer ab. Seit 2025 greift zwar der BNetzA-Wälzungsmechanismus zur Entlastung von Regionen mit sehr viel Wind- und Solareinspeisung, dennoch bleiben erhebliche regionale Unterschiede zwischen Stadtnetzen und ländlichen Flächennetzen bestehen.',
+  },
+  {
+    q: 'Wo lohnt sich § 14a Modul 2 (−60 % Arbeitspreis) besonders stark?',
+    a: `Da Modul 2 exakt 60 % des lokalen Arbeitspreises einspart, wirkt der Rabatt in Bundesländern mit hohen regulären Arbeitspreisen (z. B. ${mostExpensiveState.state} mit Ø ${fmt2(mostExpensiveState.avgArbeitspreis)} ct/kWh) deutlich stärker als in günstigen Regionen (z. B. ${cheapestState.state} mit Ø ${fmt2(cheapestState.avgArbeitspreis)} ct/kWh). Entsprechend sinkt dort auch die Break-even-Schwelle für den zweiten Zähler.`,
+  },
+  {
+    q: 'Wie wurden die Bundesländer-Durchschnittswerte berechnet?',
+    a: `Basis sind alle ${realVnbTariffs.length} deutschen Verteilnetzbetreiber mit ausgewertetem Preisblatt (Datenstand ${statsData.data_stand}; die ${statsData.vnb_estimated_count} geschätzten Richtwert-Netzbetreiber sind ausdrücklich ausgeschlossen). Jeder Netzbetreiber wird anhand der amtlichen PLZ-Zuordnung (OpenPLZ) den Bundesländern zugeordnet, in denen er tätig ist; angegeben ist der ungewichtete Mittelwert der jeweiligen VNB-Bruttotarife (inkl. 19 % USt).`,
+  },
+];
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: 'Startseite', path: '/' },
+    { name: 'Ratgeber', path: '/ratgeber/' },
+    { name: 'Bundesländer-Vergleich', path: '/netzentgelte-vergleich-bundeslaender/' },
+  ]),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  articleLd({
+    headline: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/netzentgelte-vergleich-bundeslaender/',
+    datePublished: DATE_PUBLISHED_GUIDES_DEC31_ISO,
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/netzentgelte-vergleich-bundeslaender/" jsonLd={jsonLd}>
+  <article class="max-w-5xl mx-auto px-4 py-12">
+    <p class="text-xs font-semibold uppercase tracking-wide text-accent-dark mb-2">Datenstudie · Stand {statsData.data_stand}</p>
+    <h1 class="text-3xl sm:text-4xl font-extrabold mb-6">
+      Netzentgelte 2026/2027 im Bundesländer-Vergleich: Auswertung von {realVnbTariffs.length} Netzbetreibern
+    </h1>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 mb-8 text-sm sm:text-base leading-relaxed">
+      <p class="font-bold mb-2">Zentrale Ergebnisse unserer Auswertung</p>
+      <ul class="list-disc pl-5 space-y-1.5 text-slate-700">
+        <li>
+          <strong>Datengrundlage:</strong> {realVnbTariffs.length} deutsche Verteilnetzbetreiber mit ausgewertetem
+          Preisblatt (davon {realM3Count} mit eigenen Modul-3-Tarifen), verknüpft mit allen {fmt0(statsData.plz_count)}
+          deutschen Postleitzahlen.
+        </li>
+        <li>
+          <strong>Bundesdurchschnitt (brutto):</strong> Modul 1 liegt bei{' '}
+          <strong>{fmt2(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr</strong>, der reguläre Arbeitspreis bei{' '}
+          <strong>{fmt2(statsData.bundesdurchschnitt_arbeitspreis_ct_brutto)} ct/kWh</strong>.
+        </li>
+        <li>
+          <strong>Spannweite beim Arbeitspreis:</strong> Zwischen dem günstigsten Bundesland-Schnitt (
+          <strong>{cheapestState.state}</strong>: {fmt2(cheapestState.avgArbeitspreis)} ct/kWh) und dem höchsten (
+          <strong>{mostExpensiveState.state}</strong>: {fmt2(mostExpensiveState.avgArbeitspreis)} ct/kWh) liegt der
+          Faktor <strong>{apSpreadFactor.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>.
+        </li>
+        <li>
+          <strong>Höchste Modul-1-Pauschale im Schnitt:</strong> <strong>{highestM1State.state}</strong> mit Ø{' '}
+          {fmt2(highestM1State.avgModul1)} €/Jahr brutto — knapp{' '}
+          {fmt2(highestM1State.avgModul1 - lowestM1State.avgModul1)} €/Jahr mehr als im Schnitt in{' '}
+          <strong>{lowestM1State.state}</strong> ({fmt2(lowestM1State.avgModul1)} €/Jahr).
+        </li>
+      </ul>
+    </div>
+
+    <h2 class="text-xl sm:text-2xl font-bold mt-10 mb-3">1. Alle 16 Bundesländer im direkten Vergleich</h2>
+    <p class="text-sm text-slate-700 leading-relaxed mb-4">
+      Die Tabelle zeigt für jedes Bundesland die durchschnittliche <strong>Modul-1-Pauschale</strong>, den
+      durchschnittlichen regulären <strong>Arbeitspreis</strong>, den durchschnittlichen <strong>Modul-3-Niedertarif (NT)</strong>
+      sowie den jeweils günstigsten bzw. höchsten Netzbetreiber im Land. Alle Beträge sind brutto (inkl. 19 % USt)
+      und sortiert nach der Höhe der Modul-1-Pauschale:
+    </p>
+
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Bundesland</th>
+            <th class="p-3 font-bold text-right">VNB</th>
+            <th class="p-3 font-bold text-right">Ø Modul 1 €/J</th>
+            <th class="p-3 font-bold text-right">Ø AP ct/kWh</th>
+            <th class="p-3 font-bold text-right">Ø M3 NT ct/kWh</th>
+            <th class="p-3 font-bold">Höchste Modul-1-Pauschale</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {federalStateSummaries.map((s) => (
+            <tr>
+              <td class="p-3 font-semibold whitespace-nowrap">{s.state}</td>
+              <td class="p-3 text-right text-slate-500">{s.vnbCount}</td>
+              <td class="p-3 text-right font-semibold text-emerald-700 whitespace-nowrap">{fmt2(s.avgModul1)} €</td>
+              <td class="p-3 text-right whitespace-nowrap">{fmt2(s.avgArbeitspreis)} ct</td>
+              <td class="p-3 text-right whitespace-nowrap">{s.avgM3Nt != null ? `${fmt2(s.avgM3Nt)} ct` : '—'}</td>
+              <td class="p-3 text-xs">
+                <a href={`/netzbetreiber/${s.highestM1Vnb.slug}/`} class="font-semibold text-accent-dark hover:underline">
+                  {s.highestM1Vnb.name}
+                </a>{' '}
+                <span class="text-slate-500 whitespace-nowrap">({fmt2(s.highestM1Vnb.modul1_eur_brutto)} €)</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">
+      Ungewichtete Mittelwerte je Bundesland auf Basis aller {realVnbTariffs.length} VNB mit ausgewertetem Preisblatt
+      (ohne Richtwert-Schätzungen). Datenstand {statsData.data_stand}, alle Angaben brutto, ohne Gewähr.
+    </p>
+
+    <h2 class="text-xl sm:text-2xl font-bold mt-10 mb-3">2. Warum hohe Netzentgelte gleichzeitig hohe § 14a-Rabatte bedeuten</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Auf den ersten Blick wirkt es paradox: Gerade in Bundesländern mit höheren regulären Netzentgelten fallen die
+      Ersparnisse durch § 14a EnWG besonders groß aus. Der Grund liegt in der Festlegung der Bundesnetzagentur
+      (BK8-22/010-A):
+    </p>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2 mt-3">
+      <li>
+        <strong>Modul 1 (Pauschale):</strong> Die Formel berechnet sich aus einer festen Stabilitätsprämie (80 € netto)
+        zuzüglich 20 % des lokalen Arbeitspreises multipliziert mit einer typisierten Jahresarbeit (3.750 kWh). Steigt der
+        Arbeitspreis beim Netzbetreiber um 1 ct/kWh netto, wächst die Modul-1-Pauschale automatisch um 7,50 € netto
+        (8,93 € brutto) pro Jahr.
+      </li>
+      <li>
+        <strong>Modul 2 (−60 % Arbeitspreis):</strong> Bei 11 ct/kWh brutto regulärem Arbeitspreis sparen Sie 6,60 ct/kWh;
+        bei 6 ct/kWh brutto dagegen nur 3,60 ct/kWh. Die Break-even-Schwelle für den zweiten Zähler (laufende Kosten ca.
+        160 €/Jahr) halbiert sich damit in teureren Netzgebieten fast — von rund 4.440 kWh/Jahr auf etwa 2.420 kWh/Jahr.
+      </li>
+      <li>
+        <strong>Modul 3 (zeitvariabel):</strong> Netzbetreiber mit hohem Standardtarif (ST) bieten oft besonders große
+        Preisabstände zum Niedertarif (NT) in den Nachtstunden — teilweise über 6 bis 8 ct/kWh Differenz zwischen NT und ST.
+      </li>
+    </ul>
+
+    <h2 class="text-xl sm:text-2xl font-bold mt-10 mb-3">3. Stadtstaaten vs. Flächenländer &amp; BNetzA-Wälzung</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Historisch lagen die Netzentgelte im Norden und Osten Deutschlands (Schleswig-Holstein, Mecklenburg-Vorpommern,
+      Brandenburg, Teile Niedersachsens) besonders hoch, weil dort enorme Investitionen in den Netzausbau für Wind- und
+      Solaranlagen auf vergleichsweise wenige Stromverbraucher umgelegt wurden.
+    </p>
+    <p class="text-sm text-slate-700 leading-relaxed mt-3">
+      Mit dem <strong>Wälzungsmechanismus der Bundesnetzagentur</strong> (Umverteilung der Mehrkosten aus
+      EE-Netzausbau bundesweit über die § 19-StromNEV-Umlage) wurden viele ländliche Flächennetzbetreiber seit
+      2025 spürbar entlastet, während Stadtstaaten und dicht besiedelte Ballungsräume stabilere oder leicht
+      angepasste Tarife zeigen. Trotzdem entscheiden weiterhin lokale Faktoren — etwa Kabelanteil (Erdkabel vs.
+      Freileitung), Netzalter und Investitionszyklus des jeweiligen Stadtwerks — über mehrere Cent pro Kilowattstunde.
+    </p>
+
+    <h2 class="text-xl sm:text-2xl font-bold mt-10 mb-3">4. Was bedeutet das für Ihre Modulwahl?</h2>
+    <div class="grid gap-4 md:grid-cols-3 mt-4 text-sm">
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <p class="font-bold text-ink mb-1.5">Niedriger Arbeitspreis (&lt; 7,5 ct/kWh)</p>
+        <p class="text-slate-600 leading-relaxed">
+          Ein zweiter Zähler für Modul 2 rechnet sich ohne vorhandenen Zähler erst bei sehr hohem Verbrauch
+          (&gt; 3.500–4.500 kWh/Jahr). <strong>Modul 1</strong> oder <strong>Modul 1+3</strong> sind fast immer vorne.
+        </p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <p class="font-bold text-ink mb-1.5">Mittlerer Arbeitspreis (7,5–10 ct/kWh)</p>
+        <p class="text-slate-600 leading-relaxed">
+          Mit einer einzelnen Wallbox gewinnt meist <strong>Modul 1+3</strong> (Nachtladen im NT). Kommt eine Wärmepumpe
+          hinzu, lohnt sich der genaue Vergleich mit <strong>Modul 2</strong> im Rechner.
+        </p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <p class="font-bold text-ink mb-1.5">Hoher Arbeitspreis (&gt; 10 ct/kWh)</p>
+        <p class="text-slate-600 leading-relaxed">
+          Sowohl die Modul-1-Pauschale als auch der 60-%-Rabatt in <strong>Modul 2</strong> sind besonders hoch.
+          Bei Wärmepumpe + Wallbox lohnt sich oft schon ein 2. Zähler — oder starkes Nachtladen in <strong>Modul 1+3</strong>.
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-8 bg-emerald-50 border border-emerald-200 rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="text-sm">
+        <p class="font-bold text-ink">Exakten Tarif für Ihre Postleitzahl prüfen</p>
+        <p class="text-slate-700 mt-0.5">
+          Geben Sie Ihre PLZ im Rechner ein — wir laden automatisch Ihren zuständigen Netzbetreiber und vergleichen alle drei Module.
+        </p>
+      </div>
+      <a
+        href="/"
+        class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg bg-accent text-white text-sm font-bold hover:bg-accent-dark shrink-0"
+      >
+        Zum Rechner →
+      </a>
+    </div>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">5. Häufige Fragen zur Bundesländer-Auswertung</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="text-sm text-slate-600 mt-8">
+      Weiterlesen: <a href="/netzbetreiber/" class="font-semibold text-ink">Alle {statsData.vnb_count} Netzbetreiber</a> ·
+      <a href="/plz/" class="font-semibold text-ink">Städte &amp; PLZ</a> ·
+      <a href="/modul-1-vs-modul-2-vs-modul-3/" class="font-semibold text-ink">Modul 1 vs. 2 vs. 3</a> ·
+      <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-ink">Modul 3 (NT/ST/HT)</a> ·
+      <a href="/methodik/" class="font-semibold text-ink">Methodik &amp; Quellen</a>.
+    </p>
+  </article>
+</BaseLayout>

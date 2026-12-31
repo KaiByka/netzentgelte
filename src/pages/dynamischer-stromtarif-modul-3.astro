@@ -1,0 +1,194 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData } from '../lib/data';
+import { DEFAULTS } from '../lib/calculator';
+import { articleLd, breadcrumbLd, DATE_PUBLISHED_GUIDES_DEC31_ISO } from '../lib/schema';
+
+const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const title = 'Dynamischer Stromtarif + § 14a Modul 3: Doppelt sparen 2026/27';
+const description = `Dynamischer Stromtarif (Tibber, Octopus & Co.) + § 14a Modul 3 kombinieren: So addieren sich Börsenpreis-Tiefs & Niedertarif-Netzentgelt — inkl. Rechenbeispiel.`;
+
+const faq = [
+  {
+    q: 'Kann ich einen dynamischen Stromtarif mit § 14a Modul 1+3 kombinieren?',
+    a: 'Ja! Ein dynamischer Stromtarif steuert den Energiebeschaffungspreis (EPEX Spot Börsenstrompreis), während § 14a Modul 1+3 die regulierten Netzentgelte reduziert. Beide Preisbestandteile sind voneinander unabhängig und lassen sich kombinieren — vorausgesetzt, Ihr Stromlieferant unterstützt die Abrechnung zeitvariabler Netzentgelte (Modul 3) am iMSys.',
+  },
+  {
+    q: 'Reicht jeder dynamische Stromanbieter § 14a Modul 3 automatisch durch?',
+    a: 'Rechtlich sind Stromlieferanten verpflichtet, die Netzentgelt-Reduzierungen nach § 14a transparent auf der Rechnung weiterzugeben. In der Praxis unterstützen manche Anbieter (z. B. spezialisierte Smart-Meter-Tarife wie Octopus Energy, Tibber, Rabot oder Awattar) die viertelstündliche Abrechnung von Modul 3 unterschiedlich schnell. Fragen Sie vor Vertragsabschluss schriftlich nach, ob Modul 1+3 vollständig abgerechnet wird.',
+  },
+  {
+    q: 'Wann ist Strom mit dynamischem Tarif + Modul 3 am günstigsten?',
+    a: 'Typischerweise gibt es zwei starke Sparfenster: (1) Nachts zwischen 00:00 und 05:00 Uhr, wenn Windstrom die Börsenpreise drückt UND bei fast allen Netzbetreibern das Modul-3-Niedertarif-Fenster (NT) gilt; (2) An sonnigen Mittagsstunden im Frühjahr/Sommer (Börsenpreis oft nahe 0 ct/kWh, auch wenn beim Netzentgelt Standardtarif gilt).',
+  },
+  {
+    q: 'Lohnt sich die Kombination auch ohne Wallbox — nur mit Wärmepumpe?',
+    a: 'Bedingt. Eine Wärmepumpe verbraucht vor allem im Winter (Q1 und Q4) Strom, wenn sowohl die Börsenpreise als auch mögliche Hochtarif-Zeiten (HT, oft 17–20 Uhr) zusammenfallen. Mit einem Pufferspeicher oder Warmwasser-Zeitplan (Aufheizen in der NT-Nachtzeit) und Sperrung der HT-Abendspitze lässt sich aber auch mit Wärmepumpe spürbar sparen.',
+  },
+];
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: 'Startseite', path: '/' },
+    { name: 'Ratgeber', path: '/ratgeber/' },
+    { name: 'Dynamischer Stromtarif + Modul 3', path: '/dynamischer-stromtarif-modul-3/' },
+  ]),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  articleLd({
+    headline: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/dynamischer-stromtarif-modul-3/',
+    datePublished: DATE_PUBLISHED_GUIDES_DEC31_ISO,
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/dynamischer-stromtarif-modul-3/" jsonLd={jsonLd}>
+  <article class="max-w-4xl mx-auto px-4 py-12">
+    <p class="text-xs font-semibold uppercase tracking-wide text-accent-dark mb-2">Ratgeber · Stromtarife &amp; Optimierung</p>
+    <h1 class="text-3xl font-extrabold mb-6">Dynamischer Stromtarif + § 14a Modul 3 kombinieren: Doppelt sparen bei Wallbox &amp; Speicher</h1>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 mb-8 text-sm sm:text-base leading-relaxed">
+      <p class="font-bold mb-2">Das Wichtigste in Kürze</p>
+      <ul class="list-disc pl-5 space-y-1 text-slate-700">
+        <li><strong>Zwei unabhängige Hebel:</strong> Ein dynamischer Stromtarif senkt den <em>Börsen-Energiepreis</em>; § 14a Modul 1+3 senkt das <em>Netzentgelt</em> (Pauschale + NT-Fenster).</li>
+        <li><strong>Gleiche Hardware:</strong> Beide nutzen exakt dasselbe <strong>intelligente Messsystem (iMSys)</strong> — Sie brauchen keinen zweiten Zähler.</li>
+        <li><strong>Doppelter Nacht-Effekt:</strong> Wenn nachts niedrige EPEX-Spot-Preise auf das NT-Fenster Ihres Netzbetreibers treffen, sinkt der Gesamtstrompreis oft auf <strong>14 bis 20 ct/kWh brutto</strong>.</li>
+        <li><strong>Vorsicht im HT-Fenster:</strong> Werktags zwischen ca. 17:00 und 20:00 Uhr sind meist sowohl Börsenpreis als auch Modul-3-Hochtarif (HT) am teuersten — große Verbraucher dann konsequent pausieren.</li>
+      </ul>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">1. Wie sich Börsenpreis und Modul-3-Netzentgelt addieren</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Ein deutscher Haushaltsstrompreis setzt sich grob aus drei Blöcken zusammen: <strong>Beschaffung &amp; Vertrieb</strong>
+      (variabel beim dynamischen Tarif), <strong>Steuern, Abgaben &amp; Umlagen</strong> (fix, ca. 6–8 ct/kWh brutto)
+      und den <strong>Netzentgelten</strong> (im Bundesdurchschnitt {fmt2(statsData.bundesdurchschnitt_arbeitspreis_ct_brutto)} ct/kWh brutto).
+      Erst die Kombination aus dynamischem Stromtarif und Modul 3 macht gleich <em>zwei</em> der drei Blöcke zeitabhängig:
+    </p>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200 mt-4">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Preisbestandteil (Beispiel, brutto)</th>
+            <th class="p-3 font-bold text-right">Fixtarif ohne § 14a</th>
+            <th class="p-3 font-bold text-right">Dyn. Tarif + Modul 3 (NT nachts)</th>
+            <th class="p-3 font-bold text-right">Dyn. Tarif + Modul 3 (HT abends)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr>
+            <td class="p-3">Energiebeschaffung / Börse + Marge</td>
+            <td class="p-3 text-right">16,0 ct/kWh</td>
+            <td class="p-3 text-right text-emerald-700 font-semibold">8,0 ct/kWh</td>
+            <td class="p-3 text-right text-red-700">22,0 ct/kWh</td>
+          </tr>
+          <tr>
+            <td class="p-3">Netzentgelt (Arbeitspreis)</td>
+            <td class="p-3 text-right">{fmt2(statsData.bundesdurchschnitt_arbeitspreis_ct_brutto)} ct/kWh</td>
+            <td class="p-3 text-right text-emerald-700 font-semibold">2,5 ct/kWh (NT)</td>
+            <td class="p-3 text-right text-red-700">13,5 ct/kWh (HT)</td>
+          </tr>
+          <tr>
+            <td class="p-3">Steuern, Abgaben &amp; Umlagen</td>
+            <td class="p-3 text-right">7,3 ct/kWh</td>
+            <td class="p-3 text-right">7,3 ct/kWh</td>
+            <td class="p-3 text-right">7,3 ct/kWh</td>
+          </tr>
+          <tr class="bg-slate-50 font-bold">
+            <td class="p-3">Gesamtpreis pro kWh (brutto)</td>
+            <td class="p-3 text-right">~32,0 ct/kWh</td>
+            <td class="p-3 text-right text-emerald-700">~17,8 ct/kWh</td>
+            <td class="p-3 text-right text-red-700">~42,8 ct/kWh</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">
+      Illustrative Beispielrechnung (brutto). Zusätzlich erhalten Sie bei Modul 1+3 die jährliche Modul-1-Pauschale
+      (Ø {Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr brutto abzüglich ca. {DEFAULTS.msb_steuerbox} €/Jahr Steuerbox).
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">2. Praxis-Rechenbeispiel: E-Auto (15.000 km/Jahr) + Heimspeicher</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Angenommen, Sie fahren 15.000 km pro Jahr mit dem E-Auto (~2.700 kWh/Jahr Ladebedarf) und laden 75 % davon
+      (ca. 2.025 kWh) automatisiert in günstigen NT-Nachtstunden:
+    </p>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-1.5 mt-3">
+      <li><strong>Ersparnis durch Modul-1-Pauschale:</strong> ca. {Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto - DEFAULTS.msb_steuerbox)} €/Jahr netto (nach Steuerbox-Kosten)</li>
+      <li><strong>Zusätzliche Ersparnis durch Modul-3-NT vs. ST:</strong> ca. 100–140 €/Jahr (je nach Netzbetreiber-Spread)</li>
+      <li><strong>Zusätzliche Börsenpreis-Ersparnis (dynamischer Tarif):</strong> ca. 140–220 €/Jahr durch Laden in Windstrom-Tiefs</li>
+      <li><strong>Gesamtpotenzial:</strong> häufig <strong>350 bis 500 € pro Jahr</strong> — komplett ohne zweiten Zähler!</li>
+    </ul>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">3. Automatisierung: So klappt es ohne tägliches Nachschauen</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Niemand möchte abends um 23:30 Uhr manuell das Ladekabel einstecken. In der Praxis übernimmt eine einfache
+      Automatisierung das komplette Timing:
+    </p>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2 mt-3">
+      <li>
+        <strong>Wallbox-Zeitplan (Minimal-Lösung):</strong> Stellen Sie in der Wallbox- oder Auto-App ein festes
+        Ladefenster auf die NT-Zeit Ihres Netzbetreibers (z. B. 00:00–05:00 Uhr). Schon das sichert den Großteil
+        des Modul-3-Vorteils.
+      </li>
+      <li>
+        <strong>Smart-Charging über Anbieter-App:</strong> Anbieter wie Tibber (Smart Charging) oder Octopus (Intelligent
+        Octopus) steuern kompatible Wallboxen und Fahrzeuge automatisch in die günstigsten Viertelstunden.
+      </li>
+      <li>
+        <strong>Offene HEMS-Lösungen (EVCC, Home Assistant):</strong> Kombinieren die EPEX-Spot-Day-Ahead-Preise mit
+        den exakten NT/ST/HT-Zeitfenstern Ihres Netzbetreibers und Ihrer PV-Prognose, um Wallbox, Wärmepumpe und
+        Heimspeicher vollautomatisch auf den tiefsten <em>Gesamtpreis</em> zu optimieren.
+      </li>
+    </ul>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">4. Vier Fallstricke, die Sie vorher prüfen sollten</h2>
+    <ol class="list-decimal pl-5 text-sm text-slate-700 space-y-2">
+      <li>
+        <strong>Hausverbrauch in der HT-Zeit:</strong> Bei Modul 3 gilt der höhere HT-Tarif für den <em>gesamten</em>
+        Strombezug über den Zähler (auch Kochen, Waschmaschine, TV am Abend). Ein kleiner Batteriespeicher, der
+        abends zwischen 17 und 20 Uhr den Hausverbrauch abpuffert, schützt perfekt vor HT-Aufschlägen.
+      </li>
+      <li>
+        <strong>Lieferanten-Fähigkeit prüfen:</strong> Klären Sie vorab beim Stromanbieter, ob die viertelstündliche
+        Modul-3-Abrechnung aktiv unterstützt wird — und wann die Umstellung nach dem Wechsel greift.
+      </li>
+      <li>
+        <strong>Netzbetreiber-Spread prüfen:</strong> Manche Netzbetreiber haben nur 1–2 ct/kWh Differenz zwischen ST
+        und NT, andere über 7 ct/kWh. Schauen Sie im <a href="/netzbetreiber/" class="font-semibold text-accent-dark hover:underline">Netzbetreiber-Verzeichnis</a>
+        oder in unserem <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-accent-dark hover:underline">Modul-3-Ratgeber</a> nach den exakten Werten Ihres VNB.
+      </li>
+      <li>
+        <strong>iMSys-Status:</strong> Ohne eingebautes intelligentes Messsystem (Smart Meter Gateway) kann weder
+        Modul 3 noch ein echter dynamischer Tarif viertelstündlich abgerechnet werden (siehe
+        <a href="/14a-enwg-umbau-imsys-steuerbox/" class="font-semibold text-accent-dark hover:underline">Umbau: iMSys &amp; Steuerbox</a>).
+      </li>
+    </ol>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">5. FAQ</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="text-sm text-slate-600 mt-8">
+      Weiterlesen: <a href="/zeitvariable-netzentgelte-modul-3/" class="font-semibold text-ink">Modul 3 im Detail &amp; Top-15-NT-VNB</a> ·
+      <a href="/14a-enwg-photovoltaik-speicher-ems/" class="font-semibold text-ink">PV, Speicher &amp; HEMS mit § 14a</a> ·
+      <a href="/" class="font-semibold text-ink">§ 14a-Rechner nach PLZ</a> ·
+      <a href="/ratgeber/" class="font-semibold text-ink">Alle Ratgeber</a>.
+    </p>
+  </article>
+</BaseLayout>

@@ -267,10 +267,10 @@ console.log('\n=== 3. SEO, canonical, JSON-LD, linkovi, robots ===');
   }
   log(broken ? 'FAIL' : 'PASS', 'seo', `interni linkovi: ${broken} slomljenih (404) ${brokenList.length ? '— ' + brokenList.join(', ') : ''}`);
 
-  // sitemap pokriva sve html stranice osim 404 i noindex stranica (npr. /impressum/)
+  // sitemap pokriva sve html stranice osim 404 i noindex stranica (npr. /impressum/, estimated VNB)
   const htmlUrls = new Set(
     htmlFiles
-      .filter((f) => !f.endsWith('404.html') && !read(f).includes('noindex, nofollow'))
+      .filter((f) => !f.endsWith('404.html') && !read(f).includes('noindex'))
       .map((f) => {
         const rel = relative(DIST, f).replace(/\\/g, '/');
         return SITE + '/' + (rel.endsWith('index.html') ? rel.slice(0, -'index.html'.length) : rel.replace(/\.html$/, ''));
@@ -436,6 +436,19 @@ console.log('\n=== 5. Trailing slash, sitemap-higijena, orphani, top-PLZ, OG ===
     if (t.length > 65 && !f.endsWith('404.html')) longTitles.push(`${t.length} znakova @ ${relative(DIST, f)}`);
   }
   log('INFO', 'seo', `title duljina: max=${maxT}, prosjek=${(sumT / htmlFiles.length).toFixed(1)}, >65 znakova: ${longTitles.length}${longTitles.length ? ' — ' + longTitles.slice(0, 3).join(' | ') : ''}`);
+
+  // 5h) AdSense-Higijena: 0 duplih gradova u dist/plz/ (maks. 1 kanonska stranica po gradu)
+  const builtPlzDirs = readdirSync(join(DIST, 'plz'), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name);
+  const citySeen = new Set();
+  let dupCities = 0;
+  for (const slug of builtPlzDirs) {
+    const citySlug = slug.replace(/^\d{5}-/, '');
+    if (citySeen.has(citySlug)) dupCities++;
+    citySeen.add(citySlug);
+  }
+  log(dupCities ? 'FAIL' : 'PASS', 'seo', `PLZ kanonske grad-stranice: ${builtPlzDirs.length} gradova, duplih gradova=${dupCities}`);
 }
 
 // =====================================================================

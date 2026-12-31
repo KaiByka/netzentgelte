@@ -1,0 +1,214 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData } from '../lib/data';
+import { articleLd, breadcrumbLd, DATE_PUBLISHED_GUIDES_DEC31_ISO } from '../lib/schema';
+
+const title = '§ 14a Dimmung auf 4,2 kW in der Praxis: Wallbox & Wärmepumpe';
+const description = `§ 14a EnWG Dimmung in der Praxis: 4,2-kW-Garantie, Direktsteuerung vs. EMS (Gleichzeitigkeitsfaktor), reale Häufigkeit & was mit Haushaltsstrom und PV passiert.`;
+
+const faq = [
+  {
+    q: 'Wird bei einer § 14a-Dimmung mein normaler Haushaltsstrom abgeschaltet?',
+    a: 'Nein, niemals. Die netzorientierte Steuerung betrifft ausschließlich die angemeldeten steuerbaren Verbrauchseinrichtungen (Wallbox, Wärmepumpe, Batteriespeicher, Klimagerät > 4,2 kW). Herd, Waschmaschine, Licht, Homeoffice und alle übrigen Haushaltsgeräte laufen völlig unbeeinträchtigt weiter.',
+  },
+  {
+    q: 'Wie schnell lädt mein E-Auto während einer Dimmung auf 4,2 kW?',
+    a: 'Mit 4,2 kW Ladeleistung fließen pro Stunde 4,2 kWh in den Fahrzeugakku. Bei einem typischen Verbrauch von 18 kWh/100 km entspricht das rund 23 km Reichweite pro Stunde — über eine 2-stündige Dimmung laden Sie also trotzdem ~46 km nach. Danach springt die Wallbox automatisch wieder auf volle 11 kW hoch.',
+  },
+  {
+    q: 'Was passiert bei mehreren steuerbaren Geräten (z. B. Wallbox + Wärmepumpe)?',
+    a: 'Bei Direktsteuerung erhält jedes einzelne Gerät mindestens 4,2 kW. Bei einer EMS-Steuerung (Energiemanagementsystem) wird die gemeinsame Mindestleistung mit einem Gleichzeitigkeitsfaktor berechnet: Bei 2 Geräten (Faktor 0,8) stehen 2 × 4,2 × 0,8 = 6,72 kW Netzbezug gesamt frei verteilbar zur Verfügung — zuzüglich eventueller eigener PV-Erzeugung!',
+  },
+  {
+    q: 'Wie oft darf der Netzbetreiber tatsächlich dimmen?',
+    a: 'Netzorientierte Eingriffe sind als letztes Mittel bei lokaler Netzüberlastung gedacht — nicht als tägliche Sperrzeit. Solange noch keine Echtzeit-Netzzustandsdaten vorliegen, darf der VNB präventiv maximal 2 Stunden pro Tag dimmen; langfristig ist nur eine anlassbezogene Steuerung bei nachgewiesenem Engpass zulässig, die der VNB transparent dokumentieren muss.',
+  },
+];
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: 'Startseite', path: '/' },
+    { name: 'Ratgeber', path: '/ratgeber/' },
+    { name: '§ 14a Dimmung in der Praxis', path: '/14a-enwg-dimmung-praxis/' },
+  ]),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  articleLd({
+    headline: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/14a-enwg-dimmung-praxis/',
+    datePublished: DATE_PUBLISHED_GUIDES_DEC31_ISO,
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/14a-enwg-dimmung-praxis/" jsonLd={jsonLd}>
+  <article class="max-w-4xl mx-auto px-4 py-12">
+    <p class="text-xs font-semibold uppercase tracking-wide text-accent-dark mb-2">Ratgeber · Praxis &amp; Technik</p>
+    <h1 class="text-3xl font-extrabold mb-6">§ 14a EnWG Dimmung auf 4,2 kW in der Praxis: Was passiert wirklich?</h1>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 mb-8 text-sm sm:text-base leading-relaxed">
+      <p class="font-bold mb-2">Das Wichtigste in Kürze</p>
+      <ul class="list-disc pl-5 space-y-1 text-slate-700">
+        <li><strong>Keine Abschaltung:</strong> Im Gegensatz zu früheren Sperrzeiten bleibt pro steuerbarer Verbrauchseinrichtung immer mindestens <strong>4,2 kW Netzbezug</strong> garantiert.</li>
+        <li><strong>Haushaltsstrom bleibt unberührt:</strong> Backofen, Kühlschrank, PC und Licht werden niemals gedimmt.</li>
+        <li><strong>PV-Strom zählt extra:</strong> Selbst erzeugter Solarstrom aus Ihrer Photovoltaikanlage oder dem Heimspeicher darf während einer Dimmung <em>zusätzlich</em> genutzt werden (bei EMS-Steuerung).</li>
+        <li><strong>Zwei Steuerungsarten:</strong> Sie wählen selbst zwischen <strong>Direktsteuerung</strong> (jedes Gerät einzeln) und <strong>EMS-Steuerung</strong> (gemeinsames Leistungsbudget über Energiemanagementsystem).</li>
+      </ul>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">1. Wie eine Dimmung im Alltag abläuft</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Viele Hausbesitzer befürchten beim Wort „Dimmung“ kalte Heizkörper oder ein morgens leeres E-Auto.
+      In der Praxis ist der Eingriff nach der BNetzA-Festlegung BK6-22-300 deutlich harmloser als das frühere
+      Sperrzeiten-Modell:
+    </p>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2 mt-3">
+      <li>
+        <strong>Wallbox (11 kW → 4,2 kW):</strong> Statt mit 11 kW lädt das Auto vorübergehend mit 4,2 kW (3-phasig ca. 6 A)
+        weiter. Das entspricht ~23 km Reichweite pro Stunde. Über Nacht (z. B. 8 Stunden) lädt das Auto selbst bei einer
+        2-stündigen Dimmung immer noch problemlos über 70 kWh nach.
+      </li>
+      <li>
+        <strong>Wärmepumpe:</strong> Moderne Luft-Wasser- oder Erdwärmepumpen in Einfamilienhäusern ziehen im regulären
+        Verdichterbetrieb ohnehin meist nur <strong>1,5 bis 3,5 kW</strong> elektrisch — sie merken eine 4,2-kW-Grenze im
+        Normalbetrieb gar nicht. Lediglich ein zugeschalteter 6- oder 9-kW-Heizstab an extremen Frosttagen würde auf
+        4,2 kW begrenzt (Wärmepumpen &gt; 11 kW Anschlussleistung erhalten sogar einen anteilig höheren Mindestwert über
+        den Skalierungsfaktor 0,4).
+      </li>
+      <li>
+        <strong>Batteriespeicher:</strong> Betroffen ist ausschließlich die <em>Netzladung</em> (z. B. bei dynamischem
+        Stromtarif). Die Ladung aus eigener Photovoltaik und die Entladung ins Haus werden nicht gedimmt.
+      </li>
+    </ul>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">2. Direktsteuerung vs. EMS-Steuerung (mit Gleichzeitigkeitsfaktor)</h2>
+    <p class="text-sm text-slate-700 leading-relaxed mb-4">
+      Wer nur ein Gerät (z. B. eine Wallbox) besitzt, nutzt meist die einfache Direktsteuerung. Sobald zwei oder
+      mehr steuerbare Geräte (z. B. Wallbox + Wärmepumpe + PV-Anlage) vorhanden sind, bietet die
+      <strong>EMS-Steuerung</strong> entscheidende Vorteile: Das Energiemanagementsystem erhält ein gemeinsames
+      Netzbezugs-Limit und verteilt es intelligent — und rechnet eigenen PV-Strom obendrauf.
+    </p>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Anzahl SvE (≤ 11 kW)</th>
+            <th class="p-3 font-bold text-right">Direktsteuerung (Summe)</th>
+            <th class="p-3 font-bold text-right">Gleichzeitigkeitsfaktor (EMS)</th>
+            <th class="p-3 font-bold text-right">EMS-Netzbudget (min.)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr>
+            <td class="p-3 font-semibold">1 Gerät (z. B. Wallbox)</td>
+            <td class="p-3 text-right">4,20 kW</td>
+            <td class="p-3 text-right">1,00</td>
+            <td class="p-3 text-right font-semibold">4,20 kW</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">2 Geräte (z. B. Wallbox + WP)</td>
+            <td class="p-3 text-right">8,40 kW (je 4,2 kW fix)</td>
+            <td class="p-3 text-right">0,80</td>
+            <td class="p-3 text-right font-semibold">6,72 kW frei verteilbar</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">3 Geräte (Wallbox + WP + Speicher)</td>
+            <td class="p-3 text-right">12,60 kW (je 4,2 kW fix)</td>
+            <td class="p-3 text-right">0,75</td>
+            <td class="p-3 text-right font-semibold">9,45 kW frei verteilbar</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">4 Geräte</td>
+            <td class="p-3 text-right">16,80 kW</td>
+            <td class="p-3 text-right">0,70</td>
+            <td class="p-3 text-right font-semibold">11,76 kW frei verteilbar</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-slate-500 mt-2">
+      Beispiel für den EMS-Vorteil: Bei 2 Geräten (6,72 kW Budget) zieht Ihre Wärmepumpe gerade nur 1,2 kW.
+      Das EMS gibt der Wallbox automatisch die restlichen <strong>5,52 kW</strong> (statt nur 4,2 kW) — plus eventuell
+      4 kW vom PV-Dach = fast volle 9,5 kW Ladeleistung trotz aktiver Dimmung!
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">3. Präventive vs. dynamische Steuerung — wie oft passiert es real?</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Die Bundesnetzagentur hat klare Grenzen gegen Missbrauch gezogen:
+    </p>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2 mt-3">
+      <li>
+        <strong>Präventive Steuerung (Übergangslösung):</strong> Solange im jeweiligen Ortsnetz noch keine
+        Messung der tatsächlichen Auslastung (Ortsnetzstation) installiert ist, darf der Netzbetreiber maximal
+        <strong>2 Stunden pro Tag</strong> präventiv dimmen — und auch nur, wenn rechnerisch eine Überlastung
+        droht. Diese Übergangsregel ist zeitlich begrenzt und zwingt den Netzbetreiber zum zügigen Netzausbau.
+      </li>
+      <li>
+        <strong>Netzorientierte Steuerung (Regelfall):</strong> Im Zielzustand darf ausschließlich dann gedimmt
+        werden, wenn Messwerte im konkreten Netzstrang eine akute Überlastung zeigen — und nur so lange und so
+        stark wie nötig. In gut ausgebauten Ortsnetzen kommt es oft das gesamte Jahr über zu <strong>keiner
+        einzigen Dimmung</strong>.
+      </li>
+      <li>
+        <strong>Dokumentationspflicht:</strong> Jeder Steuereingriff muss vom Netzbetreiber protokolliert und dem
+        Anschlussnutzer auf Nachfrage nachgewiesen werden.
+      </li>
+    </ul>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">4. Technische Schnittstellen: Relaiskontakt vs. EEBUS</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Die Steuerbox am Smart Meter Gateway bietet zwei Wege zur Ansteuerung Ihrer Geräte:
+    </p>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2 mt-3">
+      <li>
+        <strong>Relaiskontakte (potenzialfrei):</strong> Bewährter Standard für einzelne Wallboxen oder Wärmepumpen
+        (SG-Ready / EVU-Kontakt). Ein einfaches Steuerkabel vom Zählerschrank zur Anlage genügt.
+      </li>
+      <li>
+        <strong>Digitale Schnittstelle (EEBUS über LAN):</strong> Zukunftssicherer Standard für EMS/HEMS-Systeme
+        (z. B. SMA Sunny Home Manager, Fronius, Kostal, EVCC-kompatible Steuerungen). Ermöglicht die flexible
+        Leistungsverteilung inklusive PV-Überschuss-Verrechnung.
+      </li>
+    </ul>
+
+    <div class="mt-8 bg-emerald-50 border border-emerald-200 rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="text-sm">
+        <p class="font-bold text-ink">Was bringt Ihnen die Steuerbarkeit konkret in Euro?</p>
+        <p class="text-slate-700 mt-0.5">
+          Rechnen Sie die jährliche Netzentgelt-Ersparnis für Ihren Netzbetreiber in 10 Sekunden aus.
+        </p>
+      </div>
+      <a href="/" class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg bg-accent text-white text-sm font-bold hover:bg-accent-dark shrink-0">
+        Ersparnis berechnen →
+      </a>
+    </div>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">5. FAQ zur § 14a-Dimmung</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="text-sm text-slate-600 mt-8">
+      Weiterlesen: <a href="/14a-enwg-photovoltaik-speicher-ems/" class="font-semibold text-ink">§ 14a mit Photovoltaik &amp; EMS</a> ·
+      <a href="/14a-enwg-umbau-imsys-steuerbox/" class="font-semibold text-ink">Umbau: iMSys &amp; Steuerbox</a> ·
+      <a href="/14a-enwg-anmelden-anleitung/" class="font-semibold text-ink">§ 14a anmelden</a> ·
+      <a href="/ratgeber/" class="font-semibold text-ink">Alle Ratgeber</a>.
+    </p>
+    <p class="text-xs text-slate-400 mt-4">
+      Datenstand {statsData.data_stand}. Maßgeblich sind die BNetzA-Festlegung BK6-22-300 sowie die technischen Anschlussbedingungen (TAB) Ihres Netzbetreibers.
+    </p>
+  </article>
+</BaseLayout>

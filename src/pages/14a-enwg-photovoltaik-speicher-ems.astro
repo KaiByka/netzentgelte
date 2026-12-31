@@ -1,0 +1,160 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData } from '../lib/data';
+import { DEFAULTS } from '../lib/calculator';
+import { articleLd, breadcrumbLd, DATE_PUBLISHED_GUIDES_DEC31_ISO } from '../lib/schema';
+
+const title = '§ 14a EnWG mit Photovoltaik, Speicher & HEMS: Regeln 2026/27';
+const description = `Photovoltaik, Batteriespeicher & HEMS mit § 14a EnWG: Wann Speicher steuerbar sind, warum PV-Strom bei Dimmung extra zählt & welches Modul PV-Besitzern hilft.`;
+
+const faq = [
+  {
+    q: 'Fällt mein PV-Batteriespeicher automatisch unter § 14a EnWG?',
+    a: 'Nur dann, wenn der Batteriespeicher technisch Strom aus dem öffentlichen Netz mit einer Leistung von mehr als 4,2 kW beziehen kann (z. B. AC-Netzladung über Hybridwechselrichter). Reine PV-Speicher, die software- oder hardwareseitig dauerhaft auf maximal 4,2 kW Netzbezug begrenzt sind (oder gar nicht aus dem Netz laden), sind keine steuerbare Verbrauchseinrichtung — können aber auf Wunsch freigeschaltet werden, um Modul 1 zu erhalten.',
+  },
+  {
+    q: 'Darf meine PV-Anlage bei einer § 14a-Dimmung weiter die Wallbox laden?',
+    a: 'Ja — mit einem Energiemanagementsystem (EMS)! Die 4,2-kW-Grenze begrenzt ausschließlich den Strombezug aus dem öffentlichen Netz. Erzeugt Ihre PV-Anlage gleichzeitig 6 kW Solarstrom, darf Ihr EMS diesen Eigenverbrauch voll anrechnen: Die Wallbox lädt dann mit 4,2 kW Netz + 6 kW PV = 10,2 kW weiter.',
+  },
+  {
+    q: 'Welches § 14a-Modul lohnt sich mit Photovoltaik am meisten?',
+    a: `Bei PV-Besitzern deckt Solarstrom im Sommer einen Großteil des Wallbox- und Warmwasserbedarfs, sodass der gesamte Netzbezug der steuerbaren Geräte oft niedriger ist als ohne PV. Dadurch lohnt sich ein zweiter Zähler (Modul 2) seltener — Modul 1 (feste Pauschale Ø ${Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr unabhängig vom Netzbezug!) oder Modul 1+3 (Nacht-NT im Winter) sind fast immer die bessere Wahl.`,
+  },
+  {
+    q: 'Muss ich für Modul 2 meine PV-Anlage vom Wärmepumpen-Zähler trennen?',
+    a: 'Nein, das lässt sich per Kaskadenschaltung (Messkonzept mit zwei Zweirichtungszählern) lösen, sodass die Wärmepumpe zuerst PV-Überschuss nutzt und nur der Rest über Modul 2 abgerechnet wird. Allerdings verursacht eine Kaskade höhere Messstellen- und Umbaukosten — im Rechner sollten Sie genau prüfen, ob Modul 1 oder Modul 1+3 am gemeinsamen Zähler unterm Strich günstiger ist.',
+  },
+];
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: 'Startseite', path: '/' },
+    { name: 'Ratgeber', path: '/ratgeber/' },
+    { name: 'Photovoltaik, Speicher & HEMS', path: '/14a-enwg-photovoltaik-speicher-ems/' },
+  ]),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  articleLd({
+    headline: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/14a-enwg-photovoltaik-speicher-ems/',
+    datePublished: DATE_PUBLISHED_GUIDES_DEC31_ISO,
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/14a-enwg-photovoltaik-speicher-ems/" jsonLd={jsonLd}>
+  <article class="max-w-4xl mx-auto px-4 py-12">
+    <p class="text-xs font-semibold uppercase tracking-wide text-accent-dark mb-2">Ratgeber · Solar &amp; Speicher</p>
+    <h1 class="text-3xl font-extrabold mb-6">§ 14a EnWG mit Photovoltaik, Batteriespeicher &amp; HEMS</h1>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 mb-8 text-sm sm:text-base leading-relaxed">
+      <p class="font-bold mb-2">Das Wichtigste in Kürze</p>
+      <ul class="list-disc pl-5 space-y-1 text-slate-700">
+        <li><strong>Wann ein Speicher unter § 14a fällt:</strong> Entscheidend ist allein die <strong>mögliche Netzbezugsleistung (&gt; 4,2 kW)</strong>, nicht die PV-Ladeleistung und nicht die Speicherkapazität in kWh.</li>
+        <li><strong>PV-Vorteil bei Dimmung:</strong> Mit einem HEMS/EMS zählt eigener Solarstrom <em>zusätzlich</em> zum 4,2-kW-Netzlimit.</li>
+        <li><strong>Modul-1-Bonus trotz wenig Netzbezug:</strong> Selbst wenn Ihre PV-Anlage 70 % Ihres Stroms deckt, erhalten Sie in Modul 1 die <strong>volle Jahrespauschale</strong> (Ø {Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr brutto).</li>
+        <li><strong>Winter-Turbo Modul 1+3:</strong> In sonnenarmen Monaten (Q1 &amp; Q4) können Sie Speicher, E-Auto und Wärmepumpe gezielt im günstigen Niedertarif (NT) aus dem Netz laden.</li>
+      </ul>
+    </div>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">1. Batteriespeicher: Wann greift § 14a — und wann nicht?</h2>
+    <p class="text-sm text-slate-700 leading-relaxed mb-4">
+      Viele Hybridwechselrichter (z. B. 8–10 kW Leistung) können einen angeschlossenen Heimspeicher theoretisch auch
+      mit mehr als 4,2 kW aus dem öffentlichen Netz laden — etwa für dynamische Stromtarife im Winter. Genau diese
+      Fähigkeit entscheidet über die § 14a-Einstufung:
+    </p>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold">Speicher-Konfiguration</th>
+            <th class="p-3 font-bold">§ 14a-Pflicht?</th>
+            <th class="p-3 font-bold">Praxis-Tipp</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr>
+            <td class="p-3 font-semibold">Reiner PV-Speicher (keine Netzladung bzw. ≤ 4,2 kW begrenzt)</td>
+            <td class="p-3">Nein</td>
+            <td class="p-3">Keine § 14a-Pauschale allein über den Speicher (außer Sie haben zusätzlich Wallbox/WP)</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">Netzladbarer Speicher &gt; 4,2 kW (Inbetriebnahme ab 01.01.2024)</td>
+            <td class="p-3">Ja</td>
+            <td class="p-3">Sichert automatisch Anspruch auf Modul 1 (~{Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/J) oder Modul 1+3!</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold">PV-Speicher + Wallbox (11 kW) oder Wärmepumpe</td>
+            <td class="p-3">Ja (über Wallbox/WP)</td>
+            <td class="p-3">Ideale Kombination für EMS-Steuerung + Modul 1+3</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-slate-500 mt-2">
+      Tipp: Wenn Sie ohnehin ein iMSys wegen Ihrer PV-Anlage (&gt; 7 kWp Pflichtrollout nach MsbG) erhalten,
+      fallen die iMSys-Grundkosten ohnehin an — die Steuerbox für § 14a kostet dann nur bis zu {DEFAULTS.msb_steuerbox} €/Jahr
+      zusätzlich, während Modul 1 im Schnitt {Math.round(statsData.bundesdurchschnitt_modul1_eur_brutto)} €/Jahr brutto zurückbringt!
+    </p>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">2. Sommer vs. Winter: Warum Modul 1+3 perfekt zu Photovoltaik passt</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Ein typischer PV-Haushalt hat zwei völlig unterschiedliche Halbjahre — und Modul 1+3 nutzt beide optimal aus:
+    </p>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2 mt-3">
+      <li>
+        <strong>April bis September (Solar-Überschuss):</strong> Wallbox und Warmwasser laufen überwiegend über
+        PV-Überschussladen. Der Netzbezug ist minimal, sodass mögliche Hochtarif-Zeiten (HT) kaum ins Gewicht fallen —
+        die <strong>Modul-1-Pauschale</strong> erhalten Sie trotzdem in voller Höhe.
+      </li>
+      <li>
+        <strong>Oktober bis März (Heiz- &amp; Dunkelsaison):</strong> Die PV-Erträge reichen nicht für Wärmepumpe und
+        E-Auto. Genau in Q1 und Q4 schalten viele Netzbetreiber attraktive <strong>Niedertarif-Fenster (NT)</strong> in
+        der Nacht. Ihr HEMS lädt Heimspeicher und E-Auto im NT-Fenster und überbrückt teure HT-Abendstunden aus dem
+        Batteriespeicher!
+      </li>
+    </ul>
+
+    <h2 class="text-xl font-bold mt-8 mb-3">3. Kaskadenschaltung (Modul 2) vs. Ein-Zähler-Lösung (Modul 1 / 1+3)</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Viele PV-Betreiber mit Wärmepumpe fragen sich, ob sie für Modul 2 eine <strong>Kaskadenschaltung</strong> mit
+      zwei Zählern bauen sollen. Der Vorteil einer Kaskade ist, dass PV-Strom vorrangig genutzt und der Reststrom
+      der Wärmepumpe um 60 % beim Netzentgelt rabattiert wird. Die Nachteile: zusätzliche Messstellenkosten, ein
+      zweiter Stromvertrag (Grundpreis), höherer Aufwand im Zählerschrank und oft komplexere Abrechnung.
+    </p>
+    <p class="text-sm text-slate-700 leading-relaxed mt-3">
+      <strong>Faustregel:</strong> Durch PV-Eigenverbrauch sinkt der <em>Netzbezug</em> Ihrer Wärmepumpe oft auf
+      2.000–3.500 kWh/Jahr. Geben Sie im <a href="/" class="font-semibold text-accent-dark hover:underline">§ 14a-Rechner</a>
+      unbedingt Ihren <em>realen Netzbezug nach PV</em> ein (nicht den gesamten Strombedarf!). In den meisten
+      PV-Haushalten schlägt die einfache <strong>Ein-Zähler-Lösung mit Modul 1+3</strong> die Kaskade deutlich.
+    </p>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">4. FAQ zu Photovoltaik &amp; Speicher</h2>
+    <div class="space-y-3">
+      {faq.map((f) => (
+        <details class="bg-white border border-slate-200 rounded-xl p-4">
+          <summary class="font-bold cursor-pointer text-sm sm:text-base">{f.q}</summary>
+          <p class="text-sm text-slate-600 mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="text-sm text-slate-600 mt-8">
+      Weiterlesen: <a href="/dynamischer-stromtarif-modul-3/" class="font-semibold text-ink">Dynamischer Stromtarif + Modul 3</a> ·
+      <a href="/14a-enwg-dimmung-praxis/" class="font-semibold text-ink">Dimmung &amp; EMS-Steuerung</a> ·
+      <a href="/waermepumpentarif-vs-14a-enwg/" class="font-semibold text-ink">Wärmepumpentarif vs. § 14a</a> ·
+      <a href="/ratgeber/" class="font-semibold text-ink">Alle Ratgeber</a>.
+    </p>
+    <p class="text-xs text-slate-400 mt-4">
+      Datenstand {statsData.data_stand}. Alle Angaben brutto, unverbindlich und ohne Gewähr.
+    </p>
+  </article>
+</BaseLayout>

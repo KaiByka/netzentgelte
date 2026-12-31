@@ -7,7 +7,7 @@ interface Props {
   canonical?: string;
   ogImage?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
-  noindex?: boolean;
+  noindex?: boolean | 'noindex, follow' | 'noindex, nofollow';
 }
 
 const {
@@ -18,6 +18,9 @@ const {
   jsonLd,
   noindex = false,
 } = Astro.props;
+
+const robotsContent =
+  typeof noindex === 'string' ? noindex : noindex ? 'noindex, nofollow' : null;
 
 const site = 'https://netzentgelte-rechner.de';
 // Kanonski URL uvijek s trailing slashom (konzistentno sa sitemapom i internim linkovima)
@@ -34,7 +37,7 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {robotsContent && <meta name="robots" content={robotsContent} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Netzentgelte-Rechner.de" />
     <meta property="og:title" content={title} />
@@ -67,10 +70,7 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         wait_for_update: 2000,
       });
     </script>
-    <!-- Google Tag Manager: gtm.start-Event pushen + gtm.js asynchron laden.
-         window.dataLayer und gtag() werden NICHT erneut initialisiert — sie kommen
-         aus dem Consent-Mode-v2-Skript oben (gtag('consent', 'update', ...) im
-         Cookie-Banner bleibt damit verfügbar). -->
+    <!-- Google Tag Manager: gtm.start-Event pushen + gtm.js asynchron laden. -->
     <script is:inline>
       window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
     </script>
@@ -79,7 +79,7 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <slot name="head" />
   </head>
   <body class="min-h-screen flex flex-col">
-    <!-- Google Tag Manager (noscript): Standard-Fallback direkt nach <body> -->
+    <!-- Google Tag Manager (noscript) -->
     <noscript>
       <iframe
         src="https://www.googletagmanager.com/ns.html?id=GTM-WFW7B2LN"
@@ -90,7 +90,7 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     </noscript>
     <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
       <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-        <a href="/" class="flex items-center gap-2 font-extrabold text-lg text-ink">
+        <a href="/" class="flex items-center gap-2 font-extrabold text-lg text-ink shrink-0">
           <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
             <rect width="32" height="32" rx="7" fill="#0F172A" />
             <path d="M17.5 5 8 18h6l-1.5 9L22 14h-6l1.5-9z" fill="#059669" />
@@ -98,8 +98,7 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           <span>Netzentgelte-<span class="text-accent">Rechner</span>.de</span>
         </a>
         <div class="flex items-center gap-1">
-          <!-- Mobile Navigation: zero-JS via <details> (ab md ausgeblendet).
-               Absolut positioniertes Menü -> kein Layout-Shift (Header bleibt h-16). -->
+          <!-- Mobile Navigation: zero-JS via <details> (ab md ausgeblendet). -->
           <details id="mobile-nav" class="md:hidden relative">
             <summary
               class="list-none flex items-center justify-center min-h-[44px] min-w-[44px] px-2 rounded-lg cursor-pointer text-ink hover:bg-slate-100 select-none"
@@ -111,26 +110,29 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
               </svg>
             </summary>
             <nav
-              class="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-lg p-2 flex flex-col z-50"
+              class="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] max-h-[80vh] overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg p-2 flex flex-col z-50"
               aria-label="Mobile Navigation"
             >
               <a href="/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Rechner</a>
-              <a href="/plz/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Städte &amp; PLZ</a>
+              <a href="/ratgeber/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Alle Ratgeber (§ 14a)</a>
+              <a href="/netzentgelte-vergleich-bundeslaender/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Bundesländer-Vergleich</a>
               <a href="/netzbetreiber/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Netzbetreiber</a>
-              <a href="/modul-1-vs-modul-2-vs-modul-3/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Modul-Vergleich</a>
-              <a href="/zeitvariable-netzentgelte-modul-3/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Modul 3 (zeitvariable Netzentgelte)</a>
-              <a href="/wallbox-waermepumpe-14a-enwg/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Wallbox &amp; Wärmepumpe (§ 14a)</a>
-              <a href="/14a-enwg-umbau-imsys-steuerbox/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Umbau &amp; iMSys/Steuerbox</a>
-              <a href="/waermepumpentarif-vs-14a-enwg/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Wärmepumpentarif vs. § 14a</a>
+              <a href="/plz/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Städte &amp; PLZ</a>
+              <a href="/modul-1-vs-modul-2-vs-modul-3/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Modul-Vergleich (1 vs. 2 vs. 3)</a>
+              <a href="/zeitvariable-netzentgelte-modul-3/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Modul 3 (zeitvariabel)</a>
+              <a href="/14a-enwg-anmelden-anleitung/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">§ 14a anmelden (Anleitung)</a>
+              <a href="/14a-enwg-dimmung-praxis/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Dimmung auf 4,2 kW</a>
               <a href="/methodik/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Methodik</a>
+              <a href="/ueber-uns/" class="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Über uns</a>
             </nav>
           </details>
-          <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
+          <nav class="hidden md:flex items-center gap-5 text-sm font-semibold text-slate-600">
             <a href="/" class="hover:text-ink">Rechner</a>
-            <a href="/plz/" class="hover:text-ink">Städte &amp; PLZ</a>
+            <a href="/ratgeber/" class="hover:text-ink">Ratgeber</a>
+            <a href="/netzentgelte-vergleich-bundeslaender/" class="hover:text-ink">Bundesländer</a>
             <a href="/netzbetreiber/" class="hover:text-ink">Netzbetreiber</a>
             <a href="/methodik/" class="hover:text-ink">Methodik</a>
-            <a href="/impressum/" class="hover:text-ink">Impressum</a>
+            <a href="/ueber-uns/" class="hover:text-ink">Über uns</a>
           </nav>
         </div>
       </div>
@@ -141,31 +143,44 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     </main>
 
     <footer class="bg-ink text-slate-300 mt-16">
-      <div class="max-w-6xl mx-auto px-4 py-10 grid gap-8 md:grid-cols-3 text-sm">
+      <div class="max-w-6xl mx-auto px-4 py-10 grid gap-8 md:grid-cols-4 text-sm">
         <div>
           <p class="font-bold text-white mb-2">Netzentgelte-Rechner.de</p>
-          <p>
-            Unabhängiger Rechner für die § 14a EnWG-Netzentgelte (Modul 1, Modul 2 und Modul 3)
+          <p class="text-slate-400 leading-relaxed">
+            Unabhängiger Rechner und Ratgeber für die § 14a EnWG-Netzentgelte (Modul 1, Modul 2 und Modul 3)
             nach Postleitzahl. Keine offizielle Seite der Bundesnetzagentur.
           </p>
         </div>
         <div>
-          <p class="font-bold text-white mb-2">Rechner</p>
+          <p class="font-bold text-white mb-2">Rechner &amp; Daten</p>
           <ul class="space-y-1">
             <li><a href="/" class="hover:text-white">§ 14a Rechner (Startseite)</a></li>
-            <li><a href="/plz/" class="hover:text-white">Städte &amp; PLZ (alle Gebiete)</a></li>
+            <li><a href="/netzentgelte-vergleich-bundeslaender/" class="hover:text-white">Bundesländer-Vergleich</a></li>
             <li><a href="/netzbetreiber/" class="hover:text-white">Alle Netzbetreiber (VNB)</a></li>
+            <li><a href="/plz/" class="hover:text-white">Städte &amp; PLZ</a></li>
             <li><a href="/methodik/" class="hover:text-white">Methodik &amp; Datenquellen</a></li>
           </ul>
         </div>
         <div>
-          <p class="font-bold text-white mb-2">Ratgeber &amp; Rechtliches</p>
+          <p class="font-bold text-white mb-2">Ratgeber (§ 14a EnWG)</p>
           <ul class="space-y-1">
+            <li><a href="/ratgeber/" class="hover:text-white font-semibold">Alle Ratgeber im Überblick</a></li>
             <li><a href="/modul-1-vs-modul-2-vs-modul-3/" class="hover:text-white">Modul 1 vs. 2 vs. 3</a></li>
             <li><a href="/zeitvariable-netzentgelte-modul-3/" class="hover:text-white">Zeitvariable Netzentgelte (Modul 3)</a></li>
+            <li><a href="/14a-enwg-anmelden-anleitung/" class="hover:text-white">§ 14a anmelden (Anleitung)</a></li>
+            <li><a href="/14a-enwg-dimmung-praxis/" class="hover:text-white">Dimmung auf 4,2 kW in der Praxis</a></li>
+            <li><a href="/14a-enwg-bestandsanlagen-bestandsschutz/" class="hover:text-white">Bestandsanlagen (vor 2024)</a></li>
+            <li><a href="/dynamischer-stromtarif-modul-3/" class="hover:text-white">Dynamischer Tarif + Modul 3</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="font-bold text-white mb-2">Weitere Guides &amp; Rechtliches</p>
+          <ul class="space-y-1">
             <li><a href="/wallbox-waermepumpe-14a-enwg/" class="hover:text-white">Wallbox &amp; Wärmepumpe (§ 14a)</a></li>
-            <li><a href="/14a-enwg-umbau-imsys-steuerbox/" class="hover:text-white">Umbau: iMSys &amp; Steuerbox (§ 14a)</a></li>
+            <li><a href="/14a-enwg-umbau-imsys-steuerbox/" class="hover:text-white">Umbau: iMSys &amp; Steuerbox</a></li>
             <li><a href="/waermepumpentarif-vs-14a-enwg/" class="hover:text-white">Wärmepumpentarif vs. § 14a</a></li>
+            <li><a href="/14a-enwg-photovoltaik-speicher-ems/" class="hover:text-white">Photovoltaik, Speicher &amp; HEMS</a></li>
+            <li><a href="/ueber-uns/" class="hover:text-white">Über uns &amp; Redaktion</a></li>
             <li><a href="/impressum/" class="hover:text-white">Impressum (§ 5 DDG)</a></li>
             <li><a href="/datenschutz/" class="hover:text-white">Datenschutzerklärung</a></li>
           </ul>
@@ -207,7 +222,6 @@ const jsonLdArr = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     </div>
     <script is:inline>
       (function () {
-        // Mobile Nav: aria-expanded am <summary> synchron halten (Barrierefreiheit)
         var nav = document.getElementById('mobile-nav');
         if (nav) {
           var summary = nav.querySelector('summary');

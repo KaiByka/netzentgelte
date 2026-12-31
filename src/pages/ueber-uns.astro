@@ -1,0 +1,144 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { statsData, realVnbTariffs } from '../lib/data';
+import { breadcrumbLd, DATA_UPDATED_ISO, PUBLISHER_LD } from '../lib/schema';
+
+const title = 'Über uns, Redaktion & Aktualität | Netzentgelte-Rechner.de';
+const description = `Wer hinter Netzentgelte-Rechner.de steht: Unabhängiger § 14a-Rechner, Datenprüfung aus ${realVnbTariffs.length} Preisblättern, Update-Protokoll & Kontakt für Hinweise.`;
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: 'Startseite', path: '/' },
+    { name: 'Über uns', path: '/ueber-uns/' },
+  ]),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    '@id': 'https://netzentgelte-rechner.de/ueber-uns/',
+    name: title,
+    description,
+    url: 'https://netzentgelte-rechner.de/ueber-uns/',
+    dateModified: DATA_UPDATED_ISO,
+    inLanguage: 'de-DE',
+    publisher: PUBLISHER_LD,
+  },
+];
+---
+
+<BaseLayout title={title} description={description} canonical="/ueber-uns/" jsonLd={jsonLd}>
+  <article class="max-w-3xl mx-auto px-4 py-12">
+    <p class="text-xs font-semibold uppercase tracking-wide text-accent-dark mb-2">Transparenz &amp; Redaktion</p>
+    <h1 class="text-3xl font-extrabold mb-6">Über Netzentgelte-Rechner.de</h1>
+
+    <p class="text-slate-700 text-sm sm:text-base leading-relaxed">
+      <strong>Netzentgelte-Rechner.de</strong> ist ein unabhängiges, kostenloses Informations- und
+      Berechnungsangebot rund um die reduzierten Stromnetzentgelte nach <strong>§ 14a EnWG</strong> in
+      Deutschland. Ziel des Projekts ist es, Hausbesitzern, E-Auto-Fahrern, Wärmepumpen-Betreibern und
+      Eigentümergemeinschaften (WEG) eine transparente Entscheidungsgrundlage zwischen <strong>Modul 1</strong>,
+      <strong>Modul 2</strong> und <strong>Modul 1+3</strong> zu bieten — ohne Registrierung, ohne Paywall
+      und ohne Verkaufsdruck durch Stromanbieter.
+    </p>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">1. Warum es diesen Rechner gibt</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      In Deutschland gibt es über 750 regionale Verteilnetzbetreiber (VNB) — jeder veröffentlicht eigene
+      Preisblätter für die pauschale Netzentgelt-Reduzierung (Modul 1), den regulären Arbeitspreis (Basis für
+      Modul 2) sowie quartalsweise Zeitfenster und Tarifstufen für zeitvariable Netzentgelte (Modul 3).
+      Für Privatpersonen ist es kaum praktikabel, PDF-Preisblätter von Hand auszulesen, Netto- in
+      Bruttobeträge umzurechnen und gleichzeitig Zähler-, Messstellen- und Grundpreiskosten über 1, 5 und
+      10 Jahre gegenzurechnen.
+    </p>
+    <p class="text-sm text-slate-700 leading-relaxed mt-3">
+      Genau diese Lücke schließt Netzentgelte-Rechner.de: Alle öffentlich verfügbaren Tarifblätter werden
+      strukturiert zusammengeführt, plausibilisiert und sowohl im interaktiven Rechner als auch in
+      redaktionellen Ratgebern und Datenanalysen verständlich aufbereitet.
+    </p>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">2. Unabhängigkeit &amp; Finanzierung</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Netzentgelte-Rechner.de steht in keiner geschäftlichen Verbindung zur Bundesnetzagentur (BNetzA), zu
+      Verteilnetzbetreibern oder zu Energieversorgern. Alle Empfehlungen im Rechner ergeben sich rein
+      mathematisch aus den hinterlegten Preisblatt-Daten und Ihren individuellen Eingaben — es gibt keine
+      bezahlten Platzierungen und keine Bevorzugung bestimmter Tarife oder Netzbetreiber.
+    </p>
+    <p class="text-sm text-slate-700 leading-relaxed mt-3">
+      Um den laufenden Betrieb, Hosting sowie die regelmäßige Pflege der Preisblatt-Datenbank kostenlos
+      anzubieten, ist die Finanzierung über klar gekennzeichnete Werbeanzeigen (Google AdSense) vorgesehen.
+      Redaktionelle Inhalte und Berechnungslogik bleiben davon vollständig getrennt.
+    </p>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">3. Redaktionsstandards &amp; Datenprüfung</h2>
+    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2">
+      <li>
+        <strong>Primärquellen zuerst:</strong> Alle Tarifangaben stammen aus öffentlich veröffentlichten
+        Preisblättern der Verteilnetzbetreiber (über die offene Par14a-Datenbank, BNetzA-Veröffentlichungen
+        und vnbdigital.de) sowie den amtlichen Postleitzahl-Daten (OpenPLZ).
+      </li>
+      <li>
+        <strong>Einheitliche Brutto-Darstellung:</strong> Sämtliche Euro- und Cent-Beträge werden konsistent
+        inklusive 19 % Umsatzsteuer ausgewiesen, damit sie direkt mit Ihrer Stromrechnung vergleichbar sind.
+      </li>
+      <li>
+        <strong>Klare Kennzeichnung von Richtwerten:</strong> Fehlt für einen kleinen Netzbetreiber noch ein
+        ausgewertetes Preisblatt, markieren wir die Seite deutlich als „Richtwert (Bundesdurchschnitt)“ und
+        verweisen auf das Original-Preisblatt.
+      </li>
+      <li>
+        <strong>Offene Formeln:</strong> Jede Annahme (z. B. Wallbox 18 kWh/100 km, Steuerbox-POG,
+        2.-Zähler-Kosten, NT-Gewichtung) ist in der
+        <a href="/methodik/" class="font-semibold text-accent-dark hover:underline">Methodik</a> dokumentiert
+        und im Rechner manuell überschreibbar.
+      </li>
+    </ul>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">4. Aktualisierungs-Protokoll (Changelog)</h2>
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th class="p-3 font-bold whitespace-nowrap">Datum</th>
+            <th class="p-3 font-bold">Aktualisierung</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr>
+            <td class="p-3 font-semibold whitespace-nowrap">31.12.2026</td>
+            <td class="p-3">
+              Neue Datenstudie zum <a href="/netzentgelte-vergleich-bundeslaender/" class="font-semibold text-accent-dark hover:underline">Bundesländer-Vergleich ({realVnbTariffs.length} VNB)</a>,
+              6 neue Praxis-Ratgeber (Anmeldung, Dimmung, Bestandsanlagen, PV/Speicher, dynamische Tarife),
+              VNB-Detailanalysen (Rang, Break-even, Regionalvergleich) und gestraffte Stadt-Übersicht.
+            </td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold whitespace-nowrap">29.12.2026</td>
+            <td class="p-3">
+              Neue Ratgeber zu § 14a-Umbau (iMSys/Steuerbox, EFH &amp; WEG) und Wärmepumpentarif vs. § 14a;
+              statische Beispielrechnungen und mobile Navigation ergänzt.
+            </td>
+          </tr>
+          <tr>
+            <td class="p-3 font-semibold whitespace-nowrap">09.12.2026</td>
+            <td class="p-3">
+              Start von Netzentgelte-Rechner.de mit Preisblatt-Datenstand {statsData.data_stand}
+              ({statsData.vnb_count} Netzbetreiber, {statsData.plz_count.toLocaleString('de-DE')} PLZ-Gebiete)
+              sowie den Basis-Ratgebern zu Modul 1, 2 und 3.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="text-xl font-bold mt-10 mb-3">5. Fehler melden &amp; Kontakt</h2>
+    <p class="text-sm text-slate-700 leading-relaxed">
+      Sie haben ein aktualisiertes Preisblatt Ihres Netzbetreibers für 2026 oder 2027 gefunden, eine
+      abweichende PLZ-Zuordnung bemerkt oder einen Themenwunsch für einen neuen Ratgeber? Wir freuen uns über
+      jeden sachlichen Hinweis!
+    </p>
+    <p class="text-sm text-slate-700 leading-relaxed mt-3">
+      Die vollständigen Kontaktdaten und Angaben zum Betreiber finden Sie im
+      <a href="/impressum/" class="font-semibold text-accent-dark hover:underline">Impressum (§ 5 DDG)</a>.
+      Hinweise zur Datenverarbeitung stehen in der
+      <a href="/datenschutz/" class="font-semibold text-accent-dark hover:underline">Datenschutzerklärung</a>.
+    </p>
+  </article>
+</BaseLayout>
